@@ -1,0 +1,262 @@
+/* Общие доработки UI для компонентов студии (скроллбары, поля, кнопки). */
+:root {
+  --ui-scroll-track: #0f1522;
+  --ui-scroll-thumb: #34465f;
+  --ui-scroll-thumb-hover: #4d668a;
+  --ui-focus: rgba(0, 240, 255, 0.45);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-scroll-thumb) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track-piece {
+  background: transparent !important;
+  border: none;
+}
+*::-webkit-scrollbar-button,
+*::-webkit-scrollbar-button:single-button,
+*::-webkit-scrollbar-button:vertical:start:decrement,
+*::-webkit-scrollbar-button:vertical:end:increment,
+*::-webkit-scrollbar-button:horizontal:start:decrement,
+*::-webkit-scrollbar-button:horizontal:end:increment {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+}
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #3a5072, #2a3a55);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  min-height: 36px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #5a78a3, #3d587f);
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-corner { background: transparent; }
+
+/* Кастомный скроллбар: только ползунок без дорожки и стрелок */
+html.ui-root-custom-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+html.ui-root-custom-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.ui-custom-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.ui-custom-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.ui-scroll-thumb {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--ui-scroll-thumb), #263449);
+  opacity: 0;
+  pointer-events: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  z-index: 2147483000;
+  transition: opacity 0.18s ease;
+  will-change: transform, height;
+}
+.ui-scroll-thumb.is-visible { opacity: 0.65; pointer-events: auto; }
+.ui-scroll-thumb.is-visible:hover { opacity: 1; }
+.ui-scroll-thumb.is-dragging {
+  opacity: 1;
+  cursor: grabbing;
+  background: linear-gradient(180deg, var(--ui-scroll-thumb-hover), #3a5278);
+}
+
+body {
+  scrollbar-gutter: stable;
+}
+
+/* Поля ввода / селекты */
+select,
+input[type="text"],
+input[type="number"],
+input[type="search"],
+textarea {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+select:hover,
+input[type="text"]:hover,
+input[type="number"]:hover,
+input[type="search"]:hover,
+textarea:hover {
+  border-color: #4a6288 !important;
+}
+
+select:focus,
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+textarea:focus {
+  outline: none;
+  border-color: #00cfe0 !important;
+  box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.1);
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px !important;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #9ab0ca 50%),
+    linear-gradient(135deg, #9ab0ca 50%, transparent 50%),
+    linear-gradient(to right, transparent, transparent);
+  background-position:
+    calc(100% - 16px) calc(50% - 2px),
+    calc(100% - 11px) calc(50% - 2px),
+    100% 0;
+  background-size: 5px 5px, 5px 5px, 2.5em 2.5em;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+select option {
+  background: #141b2a;
+  color: #e7edf5;
+  padding: 8px;
+}
+
+/* Единое оформление выпадающих меню и числовых полей во всех инструментах. */
+select {
+  min-height: 36px;
+  border: 1px solid #38516d;
+  border-radius: 10px;
+  color: #f3fbff;
+  background-color: #0c1726;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 5px 14px rgba(0,0,0,.12);
+}
+select:hover { background-color: #102238; border-color: #5f86ad !important; }
+input[type="number"] {
+  min-height: 36px;
+  border: 1px solid #38516d;
+  border-radius: 10px;
+  color: #f3fbff;
+  background-color: #0c1726;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 5px 14px rgba(0,0,0,.12);
+}
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  opacity: 1;
+  width: 22px;
+  height: 26px;
+  margin-right: -23px;
+  cursor: pointer;
+  background:
+    linear-gradient(#72eff7, #72eff7) center 7px / 8px 1px no-repeat,
+    linear-gradient(#72eff7, #72eff7) center 7px / 1px 8px no-repeat,
+    linear-gradient(#72eff7, #72eff7) center 20px / 8px 1px no-repeat,
+    linear-gradient(145deg, #132a43, #0c1729);
+  border-left: 1px solid #365273;
+  border-radius: 0 7px 7px 0;
+}
+
+/* Кастомные выпадающие меню с полностью оформленным списком. */
+.custom-select { position: relative; display: inline-flex; min-width: 180px; }
+.custom-select > select { display: none !important; }
+.custom-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 36px; padding: 7px 10px 7px 12px; border: 1px solid #38516d; border-radius: 10px; color: #f3fbff; background: linear-gradient(145deg, #132238, #0b1422); text-align: left; cursor: pointer; }
+.custom-select-trigger:hover { border-color: #68a7bb; background: #10243a; }
+.custom-select-caret { color: #72eff7; transition: transform .18s ease; }
+.custom-select.is-open .custom-select-caret { transform: rotate(180deg); }
+.custom-select-menu { display: none; position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; padding: 5px; border: 1px solid #42627f; border-radius: 11px; background: #101d2e; box-shadow: 0 16px 35px rgba(0,0,0,.45); }
+.custom-select.is-open .custom-select-menu { display: grid; }
+.custom-select-option { width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; color: #eaf6ff; background: transparent; text-align: left; cursor: pointer; }
+.custom-select-option:hover, .custom-select-option.is-selected { color: #07151b; background: #00d9d0; }
+
+/* Декоративное управление числовым полем: отдельные кнопки минус и плюс. */
+.number-control {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 36px;
+}
+.number-control > input[type="number"] {
+  padding-right: 38px !important;
+}
+.number-control > input[type="number"]::-webkit-inner-spin-button,
+.number-control > input[type="number"]::-webkit-outer-spin-button { display: none; }
+.number-control-button {
+  position: absolute;
+  right: 2px;
+  z-index: 1;
+  width: 23px;
+  height: 15px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #365273;
+  border-radius: 0;
+  color: #72eff7;
+  background: #132a43;
+  font: 700 14px/14px sans-serif;
+  cursor: pointer;
+}
+.number-control-button:hover { color: #fff; background: #1d4565; }
+.number-control-minus { bottom: 2px; border-radius: 0 0 6px 0; }
+.number-control-plus { top: 2px; border-bottom: 1px solid #365273; border-radius: 0 6px 0 0; }
+
+/* Кнопки */
+button {
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease,
+    box-shadow 0.18s ease, transform 0.08s ease, opacity 0.18s ease;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button:focus-visible,
+.dropzone:focus-visible,
+.drop-zone:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+/* Чекбоксы/радио/range */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #00dce8;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.7), rgba(124, 140, 255, 0.7));
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #eafcff;
+  border: 2px solid #00cfe0;
+  box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.12);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #eafcff;
+  border: 2px solid #00cfe0;
+  box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.12);
+  cursor: pointer;
+}
+
+/* Небольшая полировка блоков */
+.card, .file-item, .queue-item, .drop-zone, .dropzone, .controls-bar, .controls {
+  backdrop-filter: saturate(110%);
+}

@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Подгонка аудио ровно под 5.00 секунд</title>
+<style>
+  :root {
+    --bg: #0f111a;
+    --card: #1a1d2e;
+    --accent: #00f0ff;
+    --accent-hover: #00c4d1;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --success: #10b981;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .container {
+    width: 100%;
+    max-width: 980px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  h1 {
+    font-size: 22px;
+    margin-bottom: 6px;
+    color: var(--accent);
+    flex: 0 0 auto;
+  }
+  p.sub {
+    color: var(--muted);
+    font-size: 14px;
+    margin-top: 0;
+    margin-bottom: 20px;
+    flex: 0 0 auto;
+  }
+  .controls-bar {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    background: var(--card);
+    padding: 15px 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border: 1px solid #2a2f4a;
+    flex-wrap: wrap;
+    flex: 0 0 auto;
+  }
+  .controls-bar label {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .control-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 6px 10px 6px 12px;
+    border: 1px solid rgba(75, 98, 136, 0.62);
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(20, 31, 51, 0.96), rgba(9, 15, 27, 0.96));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 8px 20px rgba(0,0,0,0.14);
+  }
+  .control-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.1), inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .control-field > span { color: #9eb2cc; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  input[type="number"], select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: #0b1321;
+    color: #f5fbff;
+    border: 1px solid #344967;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  input[type="number"] {
+    width: 74px;
+    padding: 7px 28px 7px 10px;
+    text-align: center;
+  }
+  select {
+    min-width: 240px;
+    padding: 8px 38px 8px 11px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, #72eff7 50%),
+      linear-gradient(135deg, #72eff7 50%, transparent 50%),
+      linear-gradient(145deg, #132238, #0b1321);
+    background-position:
+      calc(100% - 17px) 50%,
+      calc(100% - 12px) 50%,
+      100% 0;
+    background-size: 5px 5px, 5px 5px, 34px 100%;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+  select:hover, input[type="number"]:hover { border-color: #5e83b2; background-color: #0e1a2c; }
+  select option { background: #101c2e; color: #f1f7ff; padding: 10px; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    width: 23px;
+    height: 28px;
+    margin-right: -23px;
+    opacity: 1;
+    cursor: pointer;
+    background:
+      linear-gradient(#73eef5, #73eef5) center 8px / 8px 1px no-repeat,
+      linear-gradient(#73eef5, #73eef5) center 8px / 1px 8px no-repeat,
+      linear-gradient(#73eef5, #73eef5) center 21px / 8px 1px no-repeat,
+      linear-gradient(145deg, #132a43, #0c1729);
+    border-left: 1px solid #365273;
+    border-radius: 0 6px 6px 0;
+  }
+  input[type="number"]::-moz-number-text { color: #f5fbff; }
+  .drop-zone {
+    border: 2px dashed #334155;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+    margin-bottom: 20px;
+    flex: 0 0 auto;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--accent);
+    background: #20253b;
+  }
+  .drop-zone strong {
+    color: var(--accent);
+    display: block;
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  .drop-zone span {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  @media (max-width: 900px) {
+    body { height: auto; min-height: 100vh; overflow: auto; }
+    .container { min-height: 0; }
+    .file-list { overflow: visible; }
+  }
+  .file-item {
+    background: var(--card);
+    border: 1px solid #2a2f4a;
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+  .file-info {
+    flex: 1;
+    min-width: 200px;
+  }
+  .file-name {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 4px;
+    word-break: break-all;
+  }
+  .file-meta {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  .badge-fast { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  .badge-slow { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+  .badge-ok   { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+  audio {
+    height: 32px;
+    max-width: 220px;
+  }
+  .btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: 0.15s;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn-all {
+    background: var(--success);
+    color: #fff;
+    margin-left: auto;
+    display: none;
+  }
+  .btn-all:hover { background: #059669; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid #334155; display: none; }
+  .btn-ghost:hover { color: #fff; border-color: var(--accent); }
+  .file-item { align-items: stretch; }
+  .file-info { min-width: 220px; }
+  .file-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .file-actions audio { flex: 1 1 220px; }
+  .file-error { color: #f87171; }
+  @media (max-width: 620px) {
+    body { padding: 16px; }
+    .controls-bar { align-items: stretch; }
+    .controls-bar label, .controls-bar .control-field, .controls-bar select, .controls-bar input { width: 100%; }
+    .control-field { justify-content: space-between; }
+    .btn-all, .btn-ghost { margin-left: 0; width: 100%; }
+    .file-actions { width: 100%; }
+    .file-actions audio { max-width: none; width: 100%; }
+  }
+</style>
+  <link rel="stylesheet" href="../ui-tweaks.css">
+</head>
+<body>
+
+<div class="container">
+  <h1>Подгонка аудиозаписей ровно под 5.00 сек</h1>
+  <p class="sub">Загрузите сразу все ваши файлы (MP3, WAV, OGG, M4A). Скрипт сам ускорит длинные и замедлит короткие.</p>
+
+  <div class="controls-bar">
+    <label class="control-field">
+      <span>Целевая длина</span>
+      <input type="number" id="targetDur" value="5.0" step="0.1" min="0.5" max="60" aria-label="Целевая длина в секундах">
+      <span>сек</span>
+    </label>
+    <label class="control-field">
+      <span>Режим обработки</span>
+      <select id="modeSelect" aria-label="Режим обработки">
+        <option value="pitch_keep" selected>Сохранить тон голоса (WSOLA)</option>
+        <option value="resample">Простой ресемплинг (меняет тон)</option>
+      </select>
+    </label>
+     <button class="btn btn-all" id="downloadAllBtn">Скачать все результаты</button>
+     <button class="btn btn-ghost" id="clearAllBtn" type="button">Очистить список</button>
+  </div>
+
+  <div class="drop-zone" id="dropZone">
+    <strong>Нажмите или перетащите сюда аудиофайлы (можно сразу 6 штук)</strong>
+    <span>Поддерживаются MP3, WAV, OGG, M4A, WEBM</span>
+    <input type="file" id="fileInput" accept="audio/*" multiple hidden>
+  </div>
+
+  <div class="file-list" id="fileList"></div>
+</div>
+
+<script src="../ui-scrollbars.js"></script>
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileList = document.getElementById('fileList');
+const targetDurInput = document.getElementById('targetDur');
+const modeSelect = document.getElementById('modeSelect');
+const downloadAllBtn = document.getElementById('downloadAllBtn');
+const clearAllBtn = document.getElementById('clearAllBtn');
+
+let processedDownloads = [];
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+}
+
+function updateBulkActions() {
+  const hasResults = processedDownloads.length > 0;
+  downloadAllBtn.style.display = hasResults ? 'inline-block' : 'none';
+  clearAllBtn.style.display = hasResults ? 'inline-block' : 'none';
+}
+
+clearAllBtn.addEventListener('click', () => {
+  processedDownloads.forEach((item) => URL.revokeObjectURL(item.url));
+  processedDownloads = [];
+  fileList.replaceChildren();
+  updateBulkActions();
+});
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.classList.add('dragover');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) handleFiles(fileInput.files);
+});
+
+downloadAllBtn.addEventListener('click', () => {
+  processedDownloads.forEach((item, idx) => {
+    setTimeout(() => {
+      const a = document.createElement('a');
+      a.href = item.url;
+      a.download = item.name;
+      a.click();
+    }, idx * 250);
+  });
+});
+
+async function handleFiles(files) {
+  const rawDuration = parseFloat(targetDurInput.value);
+  const targetDuration = Number.isFinite(rawDuration) ? Math.min(60, Math.max(0.5, rawDuration)) : 5.0;
+  targetDurInput.value = targetDuration.toFixed(1);
+  const mode = modeSelect.value;
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  for (const file of files) {
+      const itemEl = document.createElement('div');
+      itemEl.className = 'file-item';
+      itemEl.innerHTML = `<div class="file-info"><div class="file-name">${escapeHtml(file.name)}</div><div class="file-meta">Обработка...</div></div>`;
+    fileList.appendChild(itemEl);
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+      const origDuration = audioBuffer.duration;
+      const ratio = origDuration / targetDuration;
+
+      const stretchedBuffer = (mode === 'pitch_keep')
+        ? timeStretchWSOLA(audioBuffer, targetDuration, audioCtx)
+        : timeStretchResample(audioBuffer, targetDuration, audioCtx);
+
+      const wavBlob = audioBufferToWav(stretchedBuffer);
+      const url = URL.createObjectURL(wavBlob);
+      const baseName = file.name.replace(/\.[^/.]+$/, "");
+      const outName = `${baseName}_${targetDuration.toFixed(1)}s.wav`;
+
+      processedDownloads.push({ url, name: outName });
+      updateBulkActions();
+
+      let badgeHtml = '';
+      if (ratio > 1.01) {
+        badgeHtml = `<span class="badge badge-fast">Ускорено в ${ratio.toFixed(2)}x</span>`;
+      } else if (ratio < 0.99) {
+        badgeHtml = `<span class="badge badge-slow">Замедлено в ${ratio.toFixed(2)}x</span>`;
+      } else {
+        badgeHtml = `<span class="badge badge-ok">Без изменений</span>`;
+      }
+
+      itemEl.innerHTML = `
+        <div class="file-info">
+          <div class="file-name">${escapeHtml(outName)}</div>
+          <div class="file-meta">Было: ${origDuration.toFixed(2)} сек → Стало: <b>${stretchedBuffer.duration.toFixed(2)} сек</b> ${badgeHtml}</div>
+        </div>
+        <div class="file-actions">
+          <audio controls src="${url}" aria-label="Прослушать ${escapeHtml(outName)}"></audio>
+          <a class="btn" href="${url}" download="${escapeHtml(outName)}">Скачать</a>
+        </div>
+      `;
+    } catch (err) {
+      itemEl.innerHTML = `<div class="file-info"><div class="file-name">${escapeHtml(file.name)}</div><div class="file-meta file-error">Ошибка обработки: ${escapeHtml(err.message || 'неизвестная ошибка')}</div></div>`;
+    }
+  }
+  await audioCtx.close();
+}
+
+function timeStretchResample(buffer, targetDuration, ctx) {
+  const sampleRate = buffer.sampleRate;
+  const targetLength = Math.round(targetDuration * sampleRate);
+  const outBuffer = ctx.createBuffer(buffer.numberOfChannels, targetLength, sampleRate);
+
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const input = buffer.getChannelData(ch);
+    const output = outBuffer.getChannelData(ch);
+    const step = (input.length - 1) / (targetLength - 1);
+
+    for (let i = 0; i < targetLength; i++) {
+      const pos = i * step;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const s1 = input[idx] || 0;
+      const s2 = input[idx + 1] || s1;
+      output[i] = s1 + frac * (s2 - s1);
+    }
+  }
+  return outBuffer;
+}
+
+function timeStretchWSOLA(buffer, targetDuration, ctx) {
+  const sampleRate = buffer.sampleRate;
+  const numChannels = buffer.numberOfChannels;
+  const inLen = buffer.length;
+  const outLen = Math.round(targetDuration * sampleRate);
+  const outBuffer = ctx.createBuffer(numChannels, outLen, sampleRate);
+
+  const winSize = Math.round(0.045 * sampleRate);
+  const overlap = Math.round(winSize * 0.5);
+  const hopOut = winSize - overlap;
+  const searchRange = Math.round(0.015 * sampleRate);
+  const stretchRatio = inLen / outLen;
+
+  const hann = new Float32Array(winSize);
+  for (let i = 0; i < winSize; i++) {
+    hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (winSize - 1)));
+  }
+
+  for (let ch = 0; ch < numChannels; ch++) {
+    const input = buffer.getChannelData(ch);
+    const output = outBuffer.getChannelData(ch);
+
+    let outPos = 0;
+    let prevInPos = 0;
+
+    for (let i = 0; i < winSize && i < inLen && i < outLen; i++) {
+      output[i] = input[i] * hann[i];
+    }
+    outPos += hopOut;
+
+    while (outPos + winSize < outLen) {
+      const idealInPos = Math.round(outPos * stretchRatio);
+      const naturalInPos = prevInPos + hopOut;
+
+      let bestOffset = 0;
+      let bestCorr = -Infinity;
+
+      const minSearch = Math.max(0, idealInPos - searchRange);
+      const maxSearch = Math.min(inLen - winSize, idealInPos + searchRange);
+
+      for (let cand = minSearch; cand <= maxSearch; cand += 4) {
+        let corr = 0;
+        for (let j = 0; j < overlap; j += 4) {
+          const a = input[naturalInPos + j] || 0;
+          const b = input[cand + j] || 0;
+          corr += a * b;
+        }
+        if (corr > bestCorr) {
+          bestCorr = corr;
+          bestOffset = cand;
+        }
+      }
+
+      const chosenInPos = (maxSearch >= minSearch) ? bestOffset : Math.min(inLen - winSize, idealInPos);
+
+      for (let i = 0; i < winSize; i++) {
+        if (outPos + i < outLen && chosenInPos + i < inLen) {
+          output[outPos + i] += input[chosenInPos + i] * hann[i];
+        }
+      }
+
+      prevInPos = chosenInPos;
+      outPos += hopOut;
+    }
+  }
+  return outBuffer;
+}
+
+function audioBufferToWav(buffer) {
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const format = 1;
+  const bitDepth = 16;
+  const bytesPerSample = bitDepth / 8;
+  const blockAlign = numChannels * bytesPerSample;
+  const dataLength = buffer.length * blockAlign;
+  const arrayBuffer = new ArrayBuffer(44 + dataLength);
+  const view = new DataView(arrayBuffer);
+
+  function writeString(offset, str) {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  }
+
+  writeString(0, 'RIFF');
+  view.setUint32(4, 36 + dataLength, true);
+  writeString(8, 'WAVE');
+  writeString(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, format, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitDepth, true);
+  writeString(36, 'data');
+  view.setUint32(40, dataLength, true);
+
+  const channels = [];
+  for (let ch = 0; ch < numChannels; ch++) {
+    channels.push(buffer.getChannelData(ch));
+  }
+
+  let offset = 44;
+  for (let i = 0; i < buffer.length; i++) {
+    for (let ch = 0; ch < numChannels; ch++) {
+      let sample = Math.max(-1, Math.min(1, channels[ch][i]));
+      sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+      view.setInt16(offset, sample, true);
+      offset += 2;
+    }
+  }
+
+  return new Blob([arrayBuffer], { type: 'audio/wav' });
+}
+</script>
+
+</body>
+</html>

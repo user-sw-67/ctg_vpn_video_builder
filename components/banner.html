@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTG VPN — TikTok Studio Pro v11 (Alpha fix)</title>
+<style>
+  :root {
+    --bg-app: #0b0e17;
+    --bg-panel: #131826;
+    --bg-card: #1a2133;
+    --border-color: #27314a;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --accent: #00f0ff;
+    --accent-hover: #38f6ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    height: 100vh;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  body.embedded header { display: none; }
+
+  header {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-color);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex: 0 0 auto;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge-pro {
+    background: linear-gradient(135deg, #00f0ff, #8b5cf6);
+    color: #050811;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: 16px;
+    padding: 10px 12px 12px;
+    max-width: 1800px;
+    width: 100%;
+    margin: 0 auto;
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  @media (max-width: 980px) {
+    body { height: auto; min-height: 100vh; overflow: auto; }
+    .workspace { grid-template-columns: 1fr; overflow: visible; min-height: 0; }
+    .controls-col, .preview-col { height: auto; max-height: none; overflow: visible; }
+    .stage-wrapper { min-height: 460px; }
+    .canvas-frame { height: min(68vh, 640px); max-height: 640px; }
+  }
+
+  .controls-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+    padding: 14px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+  }
+
+  /* Скроллбар настроек: только кастомный ползунок, без дорожки и стрелок */
+  .controls-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .controls-scroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+  .card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .btn-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .btn-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .btn-grid-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  button.opt-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  button.opt-btn:hover {
+    border-color: #4b5d8a;
+    background: #222b42;
+  }
+
+  button.opt-btn.active {
+    background: rgba(0, 240, 255, 0.14);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.18);
+  }
+
+  button.opt-btn.alpha-btn.active {
+    background: rgba(168, 85, 247, 0.2);
+    border-color: #c084fc;
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.25);
+  }
+
+  .alpha-hint {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: rgba(168, 85, 247, 0.1);
+    border: 1px solid rgba(192, 132, 252, 0.35);
+    border-radius: 8px;
+    font-size: 11.5px;
+    color: #e9d5ff;
+    line-height: 1.4;
+    display: none;
+  }
+
+  .alpha-hint.visible { display: block; }
+
+  .audio-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(0, 240, 255, 0.28);
+    background: rgba(0, 240, 255, 0.1);
+    color: #7fe7f1;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    vertical-align: middle;
+  }
+  .audio-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid rgba(0, 240, 255, 0.14);
+    border-radius: 12px;
+    background:
+      radial-gradient(130% 100% at 100% 0%, rgba(0, 240, 255, 0.08), transparent 55%),
+      linear-gradient(180deg, rgba(20, 27, 42, 0.92), rgba(13, 18, 30, 0.92));
+  }
+  .audio-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(0, 240, 255, 0.12);
+    border-radius: 10px;
+    background: rgba(0, 240, 255, 0.04);
+  }
+  .audio-toggle-title { font-size: 13px; font-weight: 700; color: var(--text-main); }
+  .audio-toggle-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+  .switch {
+    position: relative;
+    flex: 0 0 auto;
+    width: 46px;
+    height: 26px;
+    padding: 0;
+    border-radius: 999px;
+    border: 1px solid #33415c;
+    background: #1b2333;
+    cursor: pointer;
+  }
+  .switch-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #7c8aa3;
+    transition: left 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .switch.is-on {
+    border-color: rgba(0, 240, 255, 0.6);
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.92), rgba(14, 165, 233, 0.92));
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+  }
+  .switch.is-on .switch-knob {
+    left: 23px;
+    background: #031018;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
+  }
+  .audio-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: opacity 0.18s ease, filter 0.18s ease;
+  }
+  .audio-block.audio-off .audio-controls {
+    opacity: 0.4;
+    pointer-events: none;
+    filter: grayscale(0.4);
+  }
+  .audio-select { position: relative; }
+  .audio-select-native { display: none; }
+  .audio-select-trigger {
+    width: 100%;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: linear-gradient(180deg, #121a2a, #0e1422);
+    border: 1px solid #2b3956;
+    border-radius: 10px;
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .audio-select-trigger:hover { border-color: #3e5578; }
+  .audio-select-trigger:focus-visible,
+  .audio-select-trigger[aria-expanded="true"] {
+    outline: none;
+    border-color: #00cfe0;
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .audio-select-trigger:disabled { opacity: 0.55; cursor: not-allowed; }
+  .audio-select-icon { flex: 0 0 auto; font-size: 14px; opacity: 0.85; }
+  .audio-select-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .audio-select-caret {
+    flex: 0 0 auto;
+    color: #9ab0ca;
+    font-size: 11px;
+    transition: transform 0.18s ease;
+  }
+  .audio-select-trigger[aria-expanded="true"] .audio-select-caret { transform: rotate(180deg); }
+  .audio-select-menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 6px;
+    background: linear-gradient(180deg, #151d2f, #0d1320);
+    border: 1px solid rgba(0, 240, 255, 0.22);
+    border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .audio-select-menu.open-up { top: auto; bottom: calc(100% + 6px); }
+  .audio-select-menu[hidden] { display: none; }
+  .audio-select-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #dbe6f5;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+  .audio-select-option.is-placeholder { color: #8fa2ba; font-weight: 500; }
+  .audio-select-option:hover,
+  .audio-select-option:focus-visible {
+    outline: none;
+    background: rgba(0, 240, 255, 0.1);
+    color: #eafcff;
+  }
+  .audio-select-option.is-selected {
+    background: rgba(0, 240, 255, 0.14);
+    color: #7fe7f1;
+  }
+  .audio-select-option.is-selected::after {
+    content: '✓';
+    margin-left: auto;
+    color: #00f0ff;
+    font-weight: 800;
+  }
+  .audio-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .audio-load-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%;
+    background: linear-gradient(180deg, #1d2740, #151c2c);
+    border: 1px solid var(--border-color); color: var(--text-main);
+    padding: 9px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: 0.15s;
+  }
+  .audio-load-btn:hover {
+    border-color: #00cfe0;
+    color: #eafcff;
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.08);
+  }
+  .audio-clear-btn {
+    background: rgba(248, 113, 113, 0.06);
+    border-color: rgba(248, 113, 113, 0.25);
+    color: #fca5a5;
+  }
+  .audio-clear-btn:hover {
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #fecaca;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.08);
+  }
+  .audio-preview { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .audio-player {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background:
+      radial-gradient(120% 160% at 0% 0%, rgba(0, 240, 255, 0.08), transparent 55%),
+      linear-gradient(180deg, #111a2a, #0c1220);
+    border: 1px solid #2b3956;
+    border-radius: 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .audio-player[hidden] { display: none; }
+  .audio-play-btn {
+    flex: 0 0 auto;
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    background: radial-gradient(circle at 32% 26%, #163743, #0b1727 72%);
+    color: #00e5ff;
+    cursor: pointer;
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  }
+  .audio-play-btn:hover {
+    border-color: #00f0ff;
+    box-shadow: 0 0 0 4px rgba(0, 240, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  .audio-play-btn:active { transform: scale(0.96); }
+  .audio-play-btn:focus-visible {
+    outline: none;
+    border-color: #00f0ff;
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.22);
+  }
+  .audio-play-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .audio-play-icon { width: 18px; height: 18px; fill: currentColor; }
+  .audio-play-icon .pause { display: none; }
+  .audio-play-btn.is-playing .play { display: none; }
+  .audio-play-btn.is-playing .pause { display: block; }
+  .audio-player-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .audio-player-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .audio-player-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e8f1ff;
+  }
+  .audio-player-time {
+    flex: 0 0 auto;
+    font-size: 11px;
+    color: #8fa6c3;
+    font-variant-numeric: tabular-nums;
+  }
+  .audio-player-track {
+    position: relative;
+    height: 16px;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .audio-player-track::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #1a2436, #121a29);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    transform: translateY(-50%);
+  }
+  .audio-player-fill {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 0%;
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #00cfe0, #7c8cff);
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.35);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .audio-player-knob {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #eafcff;
+    border: 2px solid #00cfe0;
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.12);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: transform 0.12s ease;
+  }
+  .audio-player-track:hover .audio-player-knob {
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  .audio-player-track:focus-visible { outline: none; }
+  .audio-player-track:focus-visible::before { box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.18); }
+  .audio-player-track:focus-visible .audio-player-knob { box-shadow: 0 0 0 4px rgba(0, 240, 255, 0.22); }
+  .audio-meta { font-size: 12px; color: var(--text-muted); line-height: 1.5; padding: 0 2px; }
+  .audio-meta b { color: #fff; }
+  .audio-warn {
+    display: none; font-size: 12px; line-height: 1.45; padding: 9px 11px;
+    border-radius: 8px; border: 1px solid rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.1); color: #fcd34d;
+  }
+  .audio-warn.ok {
+    border-color: rgba(52, 211, 153, 0.35);
+    background: rgba(52, 211, 153, 0.1);
+    color: #6ee7b7;
+  }
+  .audio-warn.alpha {
+    border-color: rgba(168, 85, 247, 0.4);
+    background: rgba(168, 85, 247, 0.12);
+    color: #e9d5ff;
+  }
+  .audio-warn.neutral {
+    border-color: rgba(148, 163, 184, 0.35);
+    background: rgba(148, 163, 184, 0.08);
+    color: #cbd5e1;
+  }
+
+  .color-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .field input[type="text"] {
+    width: 100%;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: #fff;
+    padding: 8px 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .field input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .slider-val {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 58px;
+    text-align: right;
+  }
+
+  /* Превью и экспорт — два равноправных блока одной рабочей зоны. */
+  .preview-col {
+    position: relative;
+    background: radial-gradient(circle at 38% 30%, rgba(35, 57, 91, 0.3), transparent 48%), var(--bg-panel);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 248px;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .stage-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* Чистое вертикальное превью: это рабочий прямоугольник, а не макет телефона. */
+  .canvas-frame {
+    position: relative;
+    transform-origin: 50% 50%;
+    aspect-ratio: 9 / 16;
+    height: 100%;
+    max-height: 100%;
+    max-width: 100%;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(89, 231, 255, 0.78);
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.62), 0 0 18px rgba(0, 240, 255, 0.28), 0 0 42px rgba(168, 85, 247, 0.2);
+    background-color: #161b26;
+    background-image:
+      linear-gradient(45deg, #232a3b 25%, transparent 25%),
+      linear-gradient(-45deg, #232a3b 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #232a3b 75%),
+      linear-gradient(-45deg, transparent 75%, #232a3b 75%);
+    background-size: 24px 24px;
+    background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+  }
+
+  .canvas-frame:hover {
+    border-color: rgba(130, 244, 255, 0.98);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, .68), 0 0 24px rgba(0, 240, 255, .42), 0 0 58px rgba(168, 85, 247, .28);
+  }
+
+  .canvas-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    pointer-events: none;
+  }
+
+  .canvas-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    box-shadow: inset 0 0 18px rgba(0, 240, 255, .12);
+    pointer-events: none;
+  }
+
+  canvas#previewCanvas {
+      width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .alpha-badge-overlay {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(192, 132, 252, 0.6);
+    color: #e9d5ff;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    pointer-events: none;
+    display: none;
+  }
+
+  .alpha-badge-overlay.visible { display: block; }
+
+  /* Fullscreen fix 9:16 */
+  .stage-wrapper:fullscreen {
+    background: #05070d;
+    width: 100vw;
+    height: 100vh;
+    padding: 16px;
+  }
+  .stage-wrapper:fullscreen .canvas-frame {
+     max-height: 100%;
+     max-width: 100%;
+    }
+  @media (prefers-reduced-motion: reduce) {
+    .canvas-frame { transition: none; }
+  }
+
+  .exit-fs-btn {
+    display: none;
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 9999;
+    background: rgba(15, 23, 42, 0.9);
+    color: #fff;
+    border: 1px solid #475569;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .stage-wrapper:fullscreen .exit-fs-btn {
+    display: block;
+  }
+
+  .player-bar {
+    position: relative;
+    align-self: stretch;
+    justify-self: stretch;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    background:
+      radial-gradient(140% 120% at 100% 0%, rgba(0, 240, 255, 0.15), transparent 58%),
+      linear-gradient(180deg, rgba(23, 31, 49, 0.98), rgba(11, 16, 26, 0.98));
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 24px rgba(0, 240, 255, 0.06);
+    overflow-y: auto;
+  }
+  .player-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #00f0ff, #a855f7, transparent);
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  .export-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 2px 14px;
+    border-bottom: 1px solid rgba(123, 164, 196, .16);
+  }
+  .export-status-dot { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: #35d39a; box-shadow: 0 0 0 5px rgba(53,211,154,.12), 0 0 18px rgba(53,211,154,.7); }
+  .player-toggle { 
+     width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border: 1px solid rgba(0, 240, 255, 0.16);
+    border-radius: 11px;
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.12), rgba(124, 58, 237, 0.12));
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+  }
+  .player-toggle:hover { border-color: rgba(0, 240, 255, 0.34); }
+  .player-toggle:focus-visible {
+    outline: none;
+    border-color: #00cfe0;
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.12);
+  }
+  .player-toggle-icon {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #00f0ff, #0ea5e9);
+    color: #031018;
+    font-size: 16px;
+    font-weight: 900;
+    box-shadow: 0 6px 16px rgba(0, 240, 255, 0.3);
+  }
+  .player-toggle-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .player-toggle-title { font-size: 13px; font-weight: 800; }
+  .player-toggle-sub { font-size: 10.5px; color: var(--text-muted); letter-spacing: 0.03em; }
+  .player-toggle-chevron {
+    margin-left: auto;
+    flex: 0 0 auto;
+    color: #9ab0ca;
+    font-size: 12px;
+    transition: transform 0.18s ease;
+  }
+  .player-toggle[aria-expanded="true"] .player-toggle-chevron { transform: rotate(180deg); }
+  .player-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+    padding: 2px;
+  }
+  .player-bar.is-collapsed .player-body { display: none; }
+  .player-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.28), transparent);
+  }
+  .player-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .player-actions .btn-secondary { width: 100%; }
+
+  .btn-secondary {
+    min-height: 42px;
+    background: linear-gradient(180deg, rgba(38, 51, 77, .92), rgba(24, 33, 53, .92));
+    border: 1px solid rgba(126, 153, 198, .35);
+    color: var(--text-main);
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .btn-secondary:hover {
+    background: #252f47;
+    border-color: #4f6394;
+  }
+
+  .btn-download {
+    background: linear-gradient(135deg, #00f0ff, #0ea5e9 58%, #6366f1);
+    border: none;
+    color: #030712;
+    padding: 14px 14px;
+    border-radius: 11px;
+    font-size: 13px;
+    line-height: 1.3;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+    transition: transform 0.12s, box-shadow 0.15s;
+    box-shadow: 0 8px 24px rgba(0, 240, 255, 0.25);
+  }
+
+  .btn-download:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 26px rgba(0, 240, 255, 0.38);
+  }
+
+  .btn-download:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  .progress-wrap {
+    display: none;
+    width: 100%;
+    background: #1e263b;
+    border-radius: 8px;
+    overflow: hidden;
+    height: 10px;
+    border: 1px solid var(--border-color);
+  }
+
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #00f0ff, #a855f7);
+    transition: width 0.08s linear;
+  }
+
+  .meta-footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .hidden { display: none !important; }
+
+  /* На средних экранах панель экспорта уходит под превью */
+  @media (max-width: 560px) {
+    .preview-col {
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .player-bar {
+      max-width: 580px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .player-actions { grid-template-columns: 1fr 1fr; }
+    .player-actions .btn-secondary { width: auto; }
+  }
+</style>
+  <link rel="stylesheet" href="../ui-tweaks.css">
+</head>
+<body>
+<script>if (window.self !== window.top) document.body.classList.add('embedded');</script>
+
+<header>
+  <h1>CTG VPN — TikTok Studio Pro v11 <span class="badge-pro">9:16 + Alpha</span></h1>
+  <div class="subtitle">5 фонов (вкл. Прозрачный Alpha) • 12 шаблонов вставок • Рендер 1080×1920 (60 FPS)</div>
+</header>
+
+<div class="workspace">
+  <!-- LEFT CONTROLS -->
+  <div class="controls-col">
+    <div class="controls-scroll" id="controlsScroll" data-scrollbar-offset="15">
+
+    <!-- 1. BACKGROUND -->
+    <div class="card">
+      <div class="card-title">1. Фон (5 вариантов)</div>
+      <div class="btn-grid">
+        <button class="opt-btn active" data-bg="dark">🌌 Тёмный неон</button>
+        <button class="opt-btn alpha-btn" data-bg="transparent">✨ Прозрачный (Alpha)</button>
+        <button class="opt-btn" data-bg="green">🟩 Зелёный (хромакей)</button>
+        <button class="opt-btn" data-bg="grid-dark">⬛ Клетка тёмная</button>
+        <button class="opt-btn" data-bg="grid-light" style="grid-column: span 2;">⬜ Клетка белая (PNG)</button>
+      </div>
+      <div class="alpha-hint" id="alphaHint">
+        <b>Режим реального альфа-канала (RGBA):</b> фон полностью прозрачен. Видео кодируется вручную в <b>WebM VP9 с настоящим альфа-каналом</b> (работает в Chrome / Edge). Рендер идёт покадрово, не в реальном времени — это нормально, подождите до конца. Если ваш редактор не читает альфу из WebM — берите «PNG-последовательность (ZIP)».
+      </div>
+    </div>
+
+    <!-- 2. OVERLAY TYPE -->
+    <div class="card">
+      <div class="card-title">2. Тип вставки</div>
+      <div class="btn-grid">
+        <button class="opt-btn active" data-type="banner">🛡 Баннер на весь экран</button>
+        <button class="opt-btn" data-type="watermark">💧 Водяной знак</button>
+        <button class="opt-btn" data-type="bottom">📢 Нижняя плашка</button>
+        <button class="opt-btn" data-type="push">🔔 Push-уведомление</button>
+      </div>
+    </div>
+
+    <!-- 3. STYLE & POSITION -->
+    <div class="card">
+      <div class="card-title">3. Стиль / Шаблон вставки</div>
+      <div class="btn-grid" id="styleContainer"></div>
+
+      <div id="watermarkPosBox" class="hidden" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-color);">
+        <div class="field"><label>Позиция водяного знака (Safe Zone TikTok)</label></div>
+        <div class="btn-grid">
+          <button class="opt-btn active" data-pos="tl">↖ Сверху слева</button>
+          <button class="opt-btn" data-pos="tr">↗ Сверху справа</button>
+          <button class="opt-btn" data-pos="bl">↙ Снизу слева</button>
+          <button class="opt-btn" data-pos="br">↘ Снизу справа</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. THEME -->
+    <div class="card">
+      <div class="card-title">4. Цветовая гамма</div>
+      <div class="btn-grid">
+        <button class="opt-btn active" data-theme="cyan"><span class="color-dot" style="background:#00f0ff"></span>Бирюза</button>
+        <button class="opt-btn" data-theme="purple"><span class="color-dot" style="background:#b84dff"></span>Кибер-фиолет</button>
+        <button class="opt-btn" data-theme="matrix"><span class="color-dot" style="background:#00ff66"></span>Матрица</button>
+        <button class="opt-btn" data-theme="gold"><span class="color-dot" style="background:#ffc800"></span>Золото</button>
+      </div>
+    </div>
+
+    <!-- 5. DURATION -->
+    <div class="card">
+      <div class="card-title">5. Длительность видео (цикл анимации)</div>
+      <div class="btn-grid-5">
+        <button class="opt-btn" data-dur="3">3 сек</button>
+        <button class="opt-btn" data-dur="5">5 сек</button>
+        <button class="opt-btn active" data-dur="7">7 сек</button>
+        <button class="opt-btn" data-dur="10">10 сек</button>
+        <button class="opt-btn" data-dur="15">15 сек</button>
+      </div>
+      <div class="slider-row">
+        <span style="font-size:12px; color:var(--text-muted);">Точная длина:</span>
+        <input type="range" id="durSlider" min="2" max="20" step="0.5" value="7">
+        <span class="slider-val" id="durLabel">7.0 сек</span>
+      </div>
+    </div>
+
+    <!-- 6. TEXT INPUTS -->
+    <div class="card">
+      <div class="card-title">6. Текст на вставке (в реальном времени)</div>
+      <div class="input-group">
+        <div class="field">
+          <label>Название VPN</label>
+          <input type="text" id="inpBrand" value="CTG VPN">
+        </div>
+        <div class="field">
+          <label>Ник / Ссылка</label>
+          <input type="text" id="inpHandle" value="@CTG_Real_bot">
+        </div>
+        <div class="field">
+          <label>Слоган</label>
+          <input type="text" id="inpSlogan" value="Обходи блокировки. Без лагов.">
+        </div>
+        <div class="field">
+          <label>Доп. текст / Призыв (для плашек и уведомлений)</label>
+          <input type="text" id="inpSub" value="Подключайся в 1 клик • Скорость до 1 Гбит/с">
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. AUDIO -->
+    <div class="card" id="audioCard" style="display: none;">
+      <div class="card-title">7. Озвучка <span class="audio-badge">опционально</span></div>
+      <div class="audio-block">
+        <div class="audio-toggle-row">
+          <div>
+            <div class="audio-toggle-title">Озвучить баннер</div>
+            <div class="audio-toggle-hint" id="audioToggleHint">Включено — выберите озвучку или загрузите файл</div>
+          </div>
+          <button class="switch is-on" id="audioToggle" type="button" role="switch" aria-checked="true" aria-label="Озвучка баннера">
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
+        <div class="audio-controls">
+          <div class="field">
+            <label>Озвучка из папки audio/</label>
+            <div class="audio-select" id="audioSelect">
+              <select id="audioTrackSelect" class="audio-select-native" aria-hidden="true" tabindex="-1">
+                <option value="">— выберите озвучку —</option>
+              </select>
+              <button type="button" class="audio-select-trigger" id="audioSelectTrigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="audio-select-icon" aria-hidden="true">🎵</span>
+                <span class="audio-select-label" id="audioSelectLabel">— выберите озвучку —</span>
+                <span class="audio-select-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="audio-select-menu" id="audioSelectMenu" role="listbox" hidden></div>
+            </div>
+          </div>
+          <div class="audio-btn-row">
+            <label class="audio-load-btn" for="inpAudio">📂 Загрузить озвучку</label>
+            <button class="audio-load-btn audio-clear-btn" id="audioClearBtn" type="button">✕ Убрать</button>
+          </div>
+          <input type="file" id="inpAudio" accept="audio/*" hidden>
+          <div class="audio-player" id="audioPlayer" hidden>
+            <button class="audio-play-btn" id="audioPlayBtn" type="button" aria-label="Прослушать озвучку">
+              <svg class="audio-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M8 5v14l11-7z"></path><path class="pause" d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg>
+            </button>
+            <div class="audio-player-main">
+              <div class="audio-player-top"><span class="audio-player-name" id="audioPlayerName">Озвучка не выбрана</span><span class="audio-player-time" id="audioPlayerTime">0:00 / 0:00</span></div>
+              <div class="audio-player-track" id="audioPlayerTrack" role="slider" tabindex="0" aria-label="Позиция озвучки" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+                <span class="audio-player-fill" id="audioPlayerFill"></span><span class="audio-player-knob" id="audioPlayerKnob"></span>
+              </div>
+            </div>
+          </div>
+          <audio id="audioPreview" class="audio-preview"></audio>
+        </div>
+
+        <div class="audio-meta" id="audioMeta">Озвучка не выбрана. Добавьте файл в папку <b>audio/</b> или загрузите вручную.</div>
+        <div class="audio-warn" id="audioWarn"></div>
+      </div>
+    </div>
+
+    </div><!-- /.controls-scroll -->
+  </div>
+
+  <!-- RIGHT PREVIEW -->
+  <div class="preview-col">
+    <div class="stage-wrapper" id="stageWrapper">
+      <div class="canvas-frame">
+        <canvas id="previewCanvas" width="1080" height="1920"></canvas>
+        <div class="alpha-badge-overlay" id="alphaOverlayBadge">ALPHA RGBA • ПРОЗРАЧНЫЙ</div>
+      </div>
+      <button class="exit-fs-btn" id="exitFsBtn">✕ Выйти из полного экрана (Esc)</button>
+    </div>
+
+    <div class="player-bar" id="exportPanel">
+      <div class="export-heading">
+        <div class="player-toggle-icon" aria-hidden="true">↗</div>
+        <div class="player-toggle-text">
+          <span class="player-toggle-title">Готово к экспорту</span>
+          <span class="player-toggle-sub">Выберите формат результата</span>
+        </div>
+        <span class="export-status-dot" aria-hidden="true"></span>
+      </div>
+
+      <div class="player-body" id="exportBody">
+        <button class="btn-download" id="downloadBtn">⬇ Скачать видео 7.0 сек (1080×1920)</button>
+        <button class="btn-secondary" id="pngZipBtn" style="width:100%;margin-top:0;">🧩 PNG-последовательность (ZIP, альфа)</button>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="player-divider"></div>
+
+        <div class="player-actions">
+          <button class="btn-secondary" id="restartBtn">↻ С начала (<span id="timeCounter">0.0</span> с)</button>
+          <button class="btn-secondary" id="fsBtn">⛶ На весь экран (9:16)</button>
+        </div>
+
+        <div class="meta-footer" id="metaFooter">
+          Цикл: 7.0 сек • 60 FPS • Вертикальный 9:16 (без звука)
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../ui-scrollbars.js"></script>
+<script src="../audio/tracks.js"></script>
+<script>
+const canvas = document.getElementById('previewCanvas');
+const ctx = canvas.getContext('2d', { alpha: true });
+
+const W = 1080;
+const H = 1920;
+
+const THEMES = {
+  cyan:   { primary: '#00f0ff', secondary: '#0077ff', glow: 'rgba(0, 240, 255, 0.55)', bgTint: 'rgba(0, 240, 255, 0.12)', textDark: '#031018' },
+  purple: { primary: '#c061ff', secondary: '#7c3aed', glow: 'rgba(192, 97, 255, 0.55)', bgTint: 'rgba(192, 97, 255, 0.14)', textDark: '#120524' },
+  matrix: { primary: '#00ff66', secondary: '#059669', glow: 'rgba(0, 255, 102, 0.50)', bgTint: 'rgba(0, 255, 102, 0.12)', textDark: '#021a0b' },
+  gold:   { primary: '#ffd000', secondary: '#f59e0b', glow: 'rgba(255, 208, 0, 0.55)',  bgTint: 'rgba(255, 208, 0, 0.14)',  textDark: '#1c1200' }
+};
+
+const STYLES_BY_TYPE = {
+  banner: [
+    { id: 'neon-shield', name: '🛡 Неон Щит + Глитч' },
+    { id: 'speedtest',   name: '⚡ Спидтест 980 Мбит/с' },
+    { id: 'unlocked',    name: '🔓 Доступ Разблокирован' },
+    { id: 'glass-card',  name: '💎 Стеклянная Карточка' }
+  ],
+  watermark: [
+    { id: 'wm-capsule',  name: '💊 Неон Капсула' },
+    { id: 'wm-status',   name: '🟢 Статус Protected ●' },
+    { id: 'wm-stamp',    name: '💠 Кибер-Штамп' },
+    { id: 'wm-minimal',  name: '🛡 Минимал Щит' }
+  ],
+  bottom: [
+    { id: 'bot-bar',     name: '🚀 Неон-Бар + Кнопка' },
+    { id: 'bot-cyber',   name: '⚡ Кибер-Плашка' }
+  ],
+  push: [
+    { id: 'push-ios',    name: '📱 Системный Push' },
+    { id: 'push-neon',   name: '🔔 Неон-Уведомление' }
+  ]
+};
+
+const state = {
+  bg: 'dark',
+  type: 'banner',
+  style: 'neon-shield',
+  pos: 'tl',
+  theme: 'cyan',
+  duration: 7.0,
+  brand: 'CTG VPN',
+  handle: '@CTG_Real_bot',
+  slogan: 'Обходи блокировки. Без лагов.',
+  sub: 'Подключайся в 1 клик • Скорость до 1 Гбит/с',
+  startTime: performance.now(),
+  isExporting: false,
+  offline: false,
+  audioEnabled: true,
+  audioSrc: '',
+  audioName: '',
+  audioDuration: 0,
+  audioFile: null,
+  audioLoading: false,
+  audioObjectUrl: ''
+};
+
+// UI Initialization
+const styleContainer = document.getElementById('styleContainer');
+const watermarkPosBox = document.getElementById('watermarkPosBox');
+const alphaHint = document.getElementById('alphaHint');
+const alphaOverlayBadge = document.getElementById('alphaOverlayBadge');
+const audioCard = document.getElementById('audioCard');
+const audioTrackSelect = document.getElementById('audioTrackSelect');
+const inpAudio = document.getElementById('inpAudio');
+const audioMeta = document.getElementById('audioMeta');
+const audioPreview = document.getElementById('audioPreview');
+const audioPlayer = document.getElementById('audioPlayer');
+const audioPlayBtn = document.getElementById('audioPlayBtn');
+const audioPlayerName = document.getElementById('audioPlayerName');
+const audioPlayerTime = document.getElementById('audioPlayerTime');
+const audioPlayerTrack = document.getElementById('audioPlayerTrack');
+const audioPlayerFill = document.getElementById('audioPlayerFill');
+const audioPlayerKnob = document.getElementById('audioPlayerKnob');
+const audioWarn = document.getElementById('audioWarn');
+const audioClearBtn = document.getElementById('audioClearBtn');
+const audioToggle = document.getElementById('audioToggle');
+const audioToggleHint = document.getElementById('audioToggleHint');
+const audioSelect = document.getElementById('audioSelect');
+const audioSelectTrigger = document.getElementById('audioSelectTrigger');
+const audioSelectLabel = document.getElementById('audioSelectLabel');
+const audioSelectMenu = document.getElementById('audioSelectMenu');
+
+function renderStyleButtons() {
+  const list = STYLES_BY_TYPE[state.type];
+  if (!list.some(s => s.id === state.style)) {
+    state.style = list[0].id;
+  }
+  styleContainer.innerHTML = '';
+  list.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn' + (state.style === item.id ? ' active' : '');
+    btn.textContent = item.name;
+    btn.onclick = () => {
+      state.style = item.id;
+      renderStyleButtons();
+      resetClock();
+    };
+    styleContainer.appendChild(btn);
+  });
+
+  if (state.type === 'watermark') {
+    watermarkPosBox.classList.remove('hidden');
+  } else {
+    watermarkPosBox.classList.add('hidden');
+  }
+}
+
+// ---------- Озвучка баннера (медиа из audio/) ----------
+const AUDIO_LIBRARY = Array.isArray(window.CTG_AUDIO_TRACKS) ? window.CTG_AUDIO_TRACKS : [];
+
+function fmtSec(value) {
+  const safe = Number.isFinite(value) ? value : 0;
+  return (Math.round(safe * 10) / 10).toFixed(1);
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function populateAudioLibrary() {
+  AUDIO_LIBRARY.forEach((item) => {
+    const file = typeof item === 'string' ? item : item.file;
+    const name = typeof item === 'string' ? item : (item.name || item.file);
+    if (!file) return;
+    const option = document.createElement('option');
+    option.value = file;
+    option.textContent = name;
+    audioTrackSelect.appendChild(option);
+  });
+}
+
+function buildAudioMenu() {
+  if (!audioSelectMenu || !audioTrackSelect) return;
+  audioSelectMenu.innerHTML = '';
+  Array.from(audioTrackSelect.options).forEach((option) => {
+    const isSelected = option.value === audioTrackSelect.value && (option.value !== '' || !state.audioSrc);
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'audio-select-option'
+      + (option.value ? '' : ' is-placeholder')
+      + (isSelected ? ' is-selected' : '');
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', String(isSelected));
+    item.textContent = option.textContent;
+    item.addEventListener('click', () => {
+      if (audioTrackSelect.value !== option.value) {
+        audioTrackSelect.value = option.value;
+        audioTrackSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      closeAudioMenu();
+      syncAudioSelectUI();
+      if (audioSelectTrigger) audioSelectTrigger.focus();
+    });
+    audioSelectMenu.appendChild(item);
+  });
+}
+
+function positionAudioMenu() {
+  if (!audioSelect || !audioSelectMenu) return;
+  const scroller = audioSelect.closest('.controls-scroll') || audioSelect.closest('.controls-col');
+  const bounds = scroller ? scroller.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+  const rect = audioSelect.getBoundingClientRect();
+  const menuHeight = Math.min(audioSelectMenu.scrollHeight || 220, 220) + 8;
+  const spaceBelow = bounds.bottom - rect.bottom;
+  const spaceAbove = rect.top - bounds.top;
+  // По умолчанию раскрываем вниз; вверх — только если снизу не помещается.
+  audioSelectMenu.classList.toggle('open-up', spaceBelow < menuHeight && spaceAbove > spaceBelow);
+}
+
+function openAudioMenu() {
+  if (!audioSelectMenu || !audioSelectTrigger || !state.audioEnabled) return;
+  buildAudioMenu();
+  audioSelectMenu.hidden = false;
+  audioSelectTrigger.setAttribute('aria-expanded', 'true');
+  positionAudioMenu();
+  const current = audioSelectMenu.querySelector('.is-selected') || audioSelectMenu.querySelector('.audio-select-option');
+  if (current) current.focus({ preventScroll: true });
+}
+
+function closeAudioMenu() {
+  if (!audioSelectMenu) return;
+  audioSelectMenu.hidden = true;
+  if (audioSelectTrigger) audioSelectTrigger.setAttribute('aria-expanded', 'false');
+}
+
+function syncAudioSelectUI() {
+  if (!audioSelectTrigger || !audioSelectLabel) return;
+  const selected = audioTrackSelect && audioTrackSelect.selectedIndex >= 0
+    ? audioTrackSelect.options[audioTrackSelect.selectedIndex]
+    : null;
+  let label = '— выберите озвучку —';
+  if (audioTrackSelect && audioTrackSelect.value) {
+    label = selected ? selected.textContent : audioTrackSelect.value;
+  } else if (state.audioSrc) {
+    label = state.audioName || 'Загруженная озвучка';
+  }
+  audioSelectLabel.textContent = label;
+  const disabled = !state.audioEnabled;
+  audioSelectTrigger.disabled = disabled;
+  if (disabled) closeAudioMenu();
+  else if (audioSelectMenu && !audioSelectMenu.hidden) buildAudioMenu();
+}
+
+function updateAudioToggleUI() {
+  const block = document.querySelector('#audioCard .audio-block');
+  if (block) block.classList.toggle('audio-off', !state.audioEnabled);
+  if (audioToggle) {
+    audioToggle.classList.toggle('is-on', state.audioEnabled);
+    audioToggle.setAttribute('aria-checked', String(state.audioEnabled));
+  }
+  if (audioToggleHint) {
+    audioToggleHint.textContent = state.audioEnabled
+      ? 'Включено — выберите озвучку или загрузите файл'
+      : 'Отключено — видео будет без звука';
+  }
+  if (!state.audioEnabled && audioPreview) audioPreview.pause();
+  syncAudioSelectUI();
+}
+
+const AUDIO_DURATION_TOLERANCE = 0.15;
+
+function hasMatchingAudioDuration() {
+  return Boolean(
+    state.audioEnabled &&
+    state.type === 'banner' &&
+    state.audioSrc &&
+    Number.isFinite(state.audioDuration) &&
+    state.audioDuration > 0 &&
+    Math.abs(state.audioDuration - state.duration) <= AUDIO_DURATION_TOLERANCE
+  );
+}
+
+const FILE_AUDIO_EXPORT_HINT = 'При открытии сайта как файла браузер не даёт прочитать озвучку из библиотеки для экспорта. Нажмите «Загрузить озвучку» и выберите тот же файл из папки audio/ или откройте сайт через локальный HTTP-сервер.';
+
+function needsHttpForAudio() {
+  return Boolean(state.audioSrc && !state.audioFile && location.protocol === 'file:');
+}
+
+function updateAudioWarning() {
+  updateAudioToggleUI();
+
+  if (!audioCard || state.type !== 'banner') {
+    if (audioWarn) audioWarn.style.display = 'none';
+    return;
+  }
+
+  if (!state.audioEnabled) {
+    audioMeta.innerHTML = state.audioSrc
+      ? `Выбрано: <b>${escapeHtml(state.audioName)}</b> • ${fmtSec(state.audioDuration)} сек (озвучка выключена)`
+      : 'Озвучка отключена. Баннер будет экспортирован без звука.';
+    audioWarn.className = 'audio-warn neutral';
+    audioWarn.textContent = '🔇 Озвучка выключена — можно включить тумблером выше.';
+    audioWarn.style.display = 'block';
+    return;
+  }
+
+  if (!state.audioSrc) {
+    audioMeta.innerHTML = 'Озвучка не выбрана. Добавьте файл в папку <b>audio/</b> или загрузите вручную.';
+    audioWarn.className = 'audio-warn';
+    audioWarn.textContent = `⚠️ Запись должна быть того же хронометража, что и выбранное время — ${fmtSec(state.duration)} сек.`;
+    audioWarn.style.display = 'block';
+    return;
+  }
+
+    audioMeta.innerHTML = `Выбрано: <b>${escapeHtml(state.audioName)}</b> • ${fmtSec(state.audioDuration)} сек`;
+  updateAudioPlayer();
+
+  const messages = [];
+  let cls = 'audio-warn';
+  const diff = Math.abs(state.audioDuration - state.duration);
+  if (diff <= AUDIO_DURATION_TOLERANCE) {
+    cls = 'audio-warn ok';
+    messages.push(`✓ Длительность совпадает с баннером (${fmtSec(state.duration)} сек).`);
+  } else {
+    messages.push(`⚠️ Озвучка ${fmtSec(state.audioDuration)} сек не совпадает с выбранным временем ${fmtSec(state.duration)} сек. Запись должна быть того же хронометража.`);
+  }
+
+  if (state.bg === 'transparent') {
+    cls = 'audio-warn alpha';
+    messages.push('Прозрачный WebM поддерживает озвучку. PNG-последовательность сохраняется без звука.');
+  }
+  if (needsHttpForAudio()) {
+    cls = 'audio-warn';
+    messages.push(FILE_AUDIO_EXPORT_HINT);
+  }
+
+  audioWarn.className = cls;
+  audioWarn.innerHTML = messages.join('<br>');
+  audioWarn.style.display = 'block';
+}
+
+if (audioToggle) {
+  audioToggle.onclick = () => {
+    state.audioEnabled = !state.audioEnabled;
+    updateAudioWarning();
+    updateDownloadLabel();
+  };
+}
+
+function updateAudioVisibility() {
+  if (!audioCard) return;
+  const visible = state.type === 'banner';
+  audioCard.style.display = visible ? '' : 'none';
+  if (!visible && audioPreview) audioPreview.pause();
+  updateAudioWarning();
+}
+
+function fmtPlayerTime(value) {
+  const seconds = Math.max(0, Number(value) || 0);
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+}
+
+function updateAudioPlayer() {
+  if (!audioPlayer || !audioPreview) return;
+  const duration = Number.isFinite(audioPreview.duration) ? audioPreview.duration : 0;
+  const progress = duration ? Math.min(1, audioPreview.currentTime / duration) : 0;
+  audioPlayer.hidden = !state.audioSrc;
+  audioPlayerName.textContent = state.audioName || 'Озвучка не выбрана';
+  audioPlayerTime.textContent = `${fmtPlayerTime(audioPreview.currentTime)} / ${fmtPlayerTime(duration)}`;
+  audioPlayerFill.style.width = `${progress * 100}%`;
+  audioPlayerKnob.style.left = `${progress * 100}%`;
+  audioPlayerTrack.setAttribute('aria-valuemax', String(duration));
+  audioPlayerTrack.setAttribute('aria-valuenow', String(audioPreview.currentTime || 0));
+  audioPlayBtn.classList.toggle('is-playing', !audioPreview.paused);
+}
+
+[audioPreview].forEach((audio) => {
+  if (!audio) return;
+  ['loadedmetadata', 'timeupdate', 'play', 'pause', 'ended'].forEach((event) => audio.addEventListener(event, updateAudioPlayer));
+});
+audioPlayBtn?.addEventListener('click', () => {
+  if (!audioPreview?.src) return;
+  if (audioPreview.paused) audioPreview.play().catch(() => {});
+  else audioPreview.pause();
+});
+audioPlayerTrack?.addEventListener('click', (event) => {
+  if (!audioPreview?.duration) return;
+  const rect = audioPlayerTrack.getBoundingClientRect();
+  audioPreview.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * audioPreview.duration;
+});
+audioPlayerTrack?.addEventListener('keydown', (event) => {
+  if (!audioPreview?.duration) return;
+  const step = event.shiftKey ? 10 : 5;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    audioPreview.currentTime = Math.max(0, Math.min(audioPreview.duration, audioPreview.currentTime + (event.key === 'ArrowRight' ? step : -step)));
+  }
+});
+
+function clearAudio() {
+  ++audioLoadToken;
+  if (state.audioObjectUrl) {
+    URL.revokeObjectURL(state.audioObjectUrl);
+    state.audioObjectUrl = '';
+  }
+  state.audioSrc = '';
+  state.audioName = '';
+  state.audioDuration = 0;
+  state.audioFile = null;
+  state.audioLoading = false;
+  if (audioPreview) {
+    audioPreview.pause();
+    audioPreview.removeAttribute('src');
+    audioPreview.load();
+    updateAudioPlayer();
+  }
+  if (audioTrackSelect) audioTrackSelect.value = '';
+  if (inpAudio) inpAudio.value = '';
+  updateAudioWarning();
+  updateDownloadLabel();
+}
+
+let audioLoadToken = 0;
+function loadAudioFromUrl(url, name, file = null) {
+  const token = ++audioLoadToken;
+  const objectUrl = file ? url : '';
+  if (state.audioObjectUrl) URL.revokeObjectURL(state.audioObjectUrl);
+  state.audioObjectUrl = objectUrl;
+  state.audioFile = null;
+  state.audioLoading = true;
+  state.audioSrc = '';
+  state.audioName = '';
+  state.audioDuration = 0;
+  if (audioPreview) audioPreview.pause();
+  updateAudioPlayer();
+  updateAudioWarning();
+  updateDownloadLabel();
+  const probe = new Audio();
+  probe.preload = 'metadata';
+  probe.src = url;
+  probe.onloadedmetadata = () => {
+    if (token !== audioLoadToken) return;
+    state.audioSrc = url;
+    state.audioName = name;
+    state.audioDuration = Number.isFinite(probe.duration) ? probe.duration : 0;
+    state.audioFile = file;
+    state.audioLoading = false;
+    if (audioPreview) {
+      audioPreview.src = url;
+      audioPreview.load();
+      updateAudioPlayer();
+    }
+    updateAudioWarning();
+    updateDownloadLabel();
+  };
+  probe.onerror = () => {
+    if (token !== audioLoadToken) return;
+    state.audioSrc = '';
+    state.audioName = '';
+    state.audioDuration = 0;
+    state.audioLoading = false;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    state.audioObjectUrl = '';
+    if (audioMeta) audioMeta.textContent = 'Не удалось прочитать файл озвучки';
+    updateAudioPlayer();
+    updateDownloadLabel();
+  };
+}
+
+populateAudioLibrary();
+syncAudioSelectUI();
+
+if (audioSelectTrigger) {
+  audioSelectTrigger.addEventListener('click', () => {
+    if (!audioSelectMenu || !state.audioEnabled) return;
+    if (audioSelectMenu.hidden) openAudioMenu();
+    else closeAudioMenu();
+  });
+  audioSelectTrigger.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!audioSelectMenu.hidden) return;
+      openAudioMenu();
+    }
+  });
+}
+document.addEventListener('click', (e) => {
+  if (audioSelect && !audioSelect.contains(e.target)) closeAudioMenu();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && audioSelectMenu && !audioSelectMenu.hidden) {
+    closeAudioMenu();
+    if (audioSelectTrigger) audioSelectTrigger.focus();
+  }
+});
+
+if (audioTrackSelect) {
+  audioTrackSelect.onchange = () => {
+    const file = audioTrackSelect.value;
+    if (!file) { clearAudio(); return; }
+    if (inpAudio) inpAudio.value = '';
+    loadAudioFromUrl(`../audio/${encodeURIComponent(file)}`, file);
+  };
+}
+
+if (inpAudio) {
+  inpAudio.onchange = () => {
+    const file = inpAudio.files && inpAudio.files[0];
+    if (!file) return;
+    audioTrackSelect.value = '';
+    const url = URL.createObjectURL(file);
+    loadAudioFromUrl(url, file.name, file);
+  };
+}
+
+if (audioClearBtn) audioClearBtn.onclick = clearAudio;
+
+document.querySelectorAll('[data-bg]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('[data-bg]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.bg = btn.dataset.bg;
+    const isAlpha = state.bg === 'transparent';
+    alphaHint.classList.toggle('visible', isAlpha);
+    alphaOverlayBadge.classList.toggle('visible', isAlpha);
+    updateDownloadLabel();
+    updateAudioWarning();
+  };
+});
+
+document.querySelectorAll('[data-type]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('[data-type]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.type = btn.dataset.type;
+    renderStyleButtons();
+     updateAudioVisibility();
+     updateDownloadLabel();
+     resetClock();
+  };
+});
+
+document.querySelectorAll('[data-pos]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('[data-pos]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.pos = btn.dataset.pos;
+  };
+});
+
+document.querySelectorAll('[data-theme]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('[data-theme]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.theme = btn.dataset.theme;
+  };
+});
+
+const durSlider = document.getElementById('durSlider');
+const durLabel = document.getElementById('durLabel');
+
+function setDuration(val) {
+  state.duration = parseFloat(val);
+  durSlider.value = state.duration;
+  durLabel.textContent = state.duration.toFixed(1) + ' сек';
+  document.querySelectorAll('[data-dur]').forEach(b => {
+    b.classList.toggle('active', parseFloat(b.dataset.dur) === state.duration);
+  });
+  updateDownloadLabel();
+  updateAudioWarning();
+  resetClock();
+}
+
+document.querySelectorAll('[data-dur]').forEach(btn => {
+  btn.onclick = () => setDuration(btn.dataset.dur);
+});
+
+durSlider.oninput = (e) => setDuration(e.target.value);
+
+document.getElementById('inpBrand').oninput = e => state.brand = e.target.value || 'CTG VPN';
+document.getElementById('inpHandle').oninput = e => state.handle = e.target.value || '@CTG_Real_bot';
+document.getElementById('inpSlogan').oninput = e => state.slogan = e.target.value || '';
+document.getElementById('inpSub').oninput = e => state.sub = e.target.value || '';
+
+function updateDownloadLabel() {
+  const d = state.duration.toFixed(1);
+  const isAlpha = state.bg === 'transparent';
+  const hasAudio = state.type === 'banner' && state.audioEnabled && state.audioSrc;
+  const audioMatches = hasMatchingAudioDuration();
+  const downloadBtn = document.getElementById('downloadBtn');
+  const metaFooter = document.getElementById('metaFooter');
+
+  const audioLoading = state.type === 'banner' && state.audioEnabled && state.audioLoading;
+  const localLibraryBlocked = hasAudio && needsHttpForAudio();
+  downloadBtn.disabled = state.isExporting || audioLoading || Boolean(localLibraryBlocked || (hasAudio && !audioMatches));
+  const format = isAlpha ? 'Alpha WebM' : 'видео';
+  downloadBtn.textContent = audioLoading
+    ? 'Читаем озвучку…'
+    : localLibraryBlocked
+      ? 'Для экспорта загрузите озвучку из файла'
+      : hasAudio && !audioMatches
+        ? `Сначала выровняйте озвучку под ${d} сек`
+        : `Скачать ${format} ${hasAudio ? 'со звуком' : 'без звука'} — ${d} сек (1080×1920)`;
+
+  const audioStatus = localLibraryBlocked
+    ? ' • загрузите озвучку из файла'
+    : !hasAudio
+      ? ' (без звука)'
+      : audioMatches
+        ? ' • со звуком'
+        : ` • озвучка ${fmtSec(state.audioDuration)} сек не совпадает`;
+  metaFooter.textContent = isAlpha
+    ? `Цикл: ${d} сек • 60 FPS • Прозрачный фон RGBA (WebM Alpha)${audioStatus}`
+    : `Цикл: ${d} сек • 60 FPS • Вертикальный 9:16${audioStatus}`;
+}
+
+function resetClock() {
+  state.startTime = performance.now();
+}
+
+document.getElementById('restartBtn').onclick = resetClock;
+
+const stageWrapper = document.getElementById('stageWrapper');
+document.getElementById('fsBtn').onclick = () => {
+  if (stageWrapper.requestFullscreen) stageWrapper.requestFullscreen();
+};
+document.getElementById('exitFsBtn').onclick = () => {
+  if (document.exitFullscreen) document.exitFullscreen();
+};
+
+const exportPanel = document.getElementById('exportPanel');
+const exportToggle = document.getElementById('exportToggle');
+if (exportPanel && exportToggle) {
+  exportToggle.addEventListener('click', () => {
+    const collapsed = exportPanel.classList.toggle('is-collapsed');
+    exportToggle.setAttribute('aria-expanded', String(!collapsed));
+  });
+}
+
+const canvasFrame = document.querySelector('.canvas-frame');
+function fitPreviewFrame() {
+  if (!canvasFrame || !stageWrapper) return;
+  const cs = getComputedStyle(stageWrapper);
+  const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const availW = Math.max(0, stageWrapper.clientWidth - padX - 4);
+  const availH = Math.max(0, stageWrapper.clientHeight - padY - 4);
+  if (availW < 1 || availH < 1) return;
+  // Размер превью всегда повторяет пропорции фактического видео W×H.
+  const ratio = W / H;
+  let w = availW;
+  let h = w / ratio;
+  if (h > availH) { h = availH; w = h * ratio; }
+  canvasFrame.style.width = `${Math.floor(w)}px`;
+  canvasFrame.style.height = `${Math.floor(h)}px`;
+}
+if (window.ResizeObserver) {
+  new ResizeObserver(fitPreviewFrame).observe(stageWrapper);
+} else {
+  window.addEventListener('resize', fitPreviewFrame);
+}
+window.addEventListener('orientationchange', fitPreviewFrame);
+document.addEventListener('fullscreenchange', fitPreviewFrame);
+fitPreviewFrame();
+requestAnimationFrame(fitPreviewFrame);
+
+// Drawing Helpers
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
+
+// Accurate visual vertical centering for text inside pills/badges
+function drawCenteredText(c, text, cx, cy) {
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+  const m = c.measureText(text);
+  const ascent = m.actualBoundingBoxAscent || 14;
+  const descent = m.actualBoundingBoxDescent || 4;
+  const y = cy + (ascent - descent) / 2;
+  c.fillText(text, cx, y);
+}
+
+function drawShieldIcon(c, cx, cy, size, theme, pulse = 1) {
+  c.save();
+  c.translate(cx, cy);
+  c.scale(pulse, pulse);
+
+  const w = size;
+  const h = size * 1.15;
+
+  c.shadowColor = theme.glow;
+  c.shadowBlur = 24;
+
+  const grad = c.createLinearGradient(0, -h/2, 0, h/2);
+  grad.addColorStop(0, theme.primary);
+  grad.addColorStop(1, theme.secondary);
+
+  c.beginPath();
+  c.moveTo(0, -h * 0.5);
+  c.lineTo(w * 0.48, -h * 0.32);
+  c.lineTo(w * 0.42, h * 0.12);
+  c.quadraticCurveTo(w * 0.25, h * 0.4, 0, h * 0.52);
+  c.quadraticCurveTo(-w * 0.25, h * 0.4, -w * 0.42, h * 0.12);
+  c.lineTo(-w * 0.48, -h * 0.32);
+  c.closePath();
+
+  c.fillStyle = 'rgba(10, 15, 28, 0.85)';
+  c.fill();
+  c.lineWidth = Math.max(4, size * 0.065);
+  c.strokeStyle = grad;
+  c.stroke();
+
+  // Checkmark
+  c.shadowBlur = 0;
+  c.beginPath();
+  c.moveTo(-w * 0.18, 0);
+  c.lineTo(-w * 0.04, h * 0.14);
+  c.lineTo(w * 0.22, -h * 0.14);
+  c.lineWidth = Math.max(5, size * 0.08);
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.strokeStyle = '#ffffff';
+  c.stroke();
+
+  c.restore();
+}
+
+function drawBackground(t, theme) {
+  // Always clear full canvas first (essential for real alpha transparency)
+  ctx.clearRect(0, 0, W, H);
+
+  if (state.bg === 'transparent') {
+    // Leave canvas completely transparent (alpha = 0)
+    return;
+  }
+
+  if (state.bg === 'green') {
+    ctx.fillStyle = '#00b140';
+    ctx.fillRect(0, 0, W, H);
+    return;
+  }
+
+  if (state.bg === 'grid-dark' || state.bg === 'grid-light') {
+    const isLight = state.bg === 'grid-light';
+    const c1 = isLight ? '#ffffff' : '#141824';
+    const c2 = isLight ? '#e2e8f0' : '#1e2436';
+    const cell = 45;
+    for (let y = 0; y < H; y += cell) {
+      for (let x = 0; x < W; x += cell) {
+        const even = ((x / cell) + (y / cell)) % 2 === 0;
+        ctx.fillStyle = even ? c1 : c2;
+        ctx.fillRect(x, y, cell, cell);
+      }
+    }
+    return;
+  }
+
+  // Dark Neon Cyberpunk Background
+  const bgGrad = ctx.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, H * 0.75);
+  bgGrad.addColorStop(0, '#12192e');
+  bgGrad.addColorStop(0.55, '#090d1a');
+  bgGrad.addColorStop(1, '#04060c');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle animated grid
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+  ctx.lineWidth = 2;
+  const step = 90;
+  const offset = (t * 28) % step;
+  for (let x = 0; x <= W; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = -step + offset; y <= H; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Ambient glow orb
+  const orb = ctx.createRadialGradient(W/2, H/2, 20, W/2, H/2, 520);
+  orb.addColorStop(0, theme.bgTint);
+  orb.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = orb;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function easeOutBack(x) {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+function easeOutCubic(x) {
+  return 1 - Math.pow(1 - x, 3);
+}
+
+function getEnvelope(elapsed, dur) {
+  const enterDur = Math.min(0.65, dur * 0.2);
+  const exitDur = Math.min(0.55, dur * 0.18);
+  if (elapsed < enterDur) {
+    return { alpha: elapsed / enterDur, scale: easeOutBack(elapsed / enterDur), phase: 'enter' };
+  }
+  if (elapsed > dur - exitDur) {
+    const rem = Math.max(0, (dur - elapsed) / exitDur);
+    return { alpha: rem, scale: 0.92 + 0.08 * rem, phase: 'exit' };
+  }
+  return { alpha: 1, scale: 1, phase: 'hold' };
+}
+
+function drawHandlePill(cx, cy, pillW, pillH, theme) {
+  const x = cx - pillW / 2;
+  const y = cy - pillH / 2;
+
+  const grad = ctx.createLinearGradient(x, y, x + pillW, y);
+  grad.addColorStop(0, theme.primary);
+  grad.addColorStop(1, theme.secondary);
+
+  ctx.save();
+  ctx.shadowColor = theme.glow;
+  ctx.shadowBlur = 18;
+  roundRect(ctx, x, y, pillW, pillH, pillH / 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.font = '800 34px "Segoe UI", Roboto, sans-serif';
+  ctx.fillStyle = theme.textDark;
+  drawCenteredText(ctx, state.handle, cx, cy);
+}
+
+function drawBanner(elapsed, dur, theme) {
+  const env = getEnvelope(elapsed, dur);
+  const pulse = 1 + Math.sin(elapsed * 5) * 0.035;
+
+  ctx.save();
+  ctx.globalAlpha = env.alpha;
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(env.scale, env.scale);
+
+  const cardW = 860;
+  const cardH = state.style === 'unlocked' ? 680 : 580;
+  const x = -cardW / 2;
+  const y = -cardH / 2;
+
+  // Card Base
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  ctx.shadowBlur = 45;
+  ctx.shadowOffsetY = 18;
+  roundRect(ctx, x, y, cardW, cardH, 42);
+  ctx.fillStyle = state.style === 'glass-card' ? 'rgba(15, 23, 42, 0.86)' : 'rgba(11, 16, 29, 0.94)';
+  ctx.fill();
+  ctx.restore();
+
+  // Border
+  const borderGrad = ctx.createLinearGradient(x, y, x + cardW, y + cardH);
+  borderGrad.addColorStop(0, theme.primary);
+  borderGrad.addColorStop(0.5, '#ffffff');
+  borderGrad.addColorStop(1, theme.secondary);
+
+  ctx.save();
+  ctx.shadowColor = theme.glow;
+  ctx.shadowBlur = 26;
+  roundRect(ctx, x, y, cardW, cardH, 42);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = borderGrad;
+  ctx.stroke();
+  ctx.restore();
+
+  // Corner brackets
+  const bLen = 44;
+  const pad = 28;
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 5;
+  // TL
+  ctx.beginPath(); ctx.moveTo(x+pad, y+pad+bLen); ctx.lineTo(x+pad, y+pad); ctx.lineTo(x+pad+bLen, y+pad); ctx.stroke();
+  // TR
+  ctx.beginPath(); ctx.moveTo(x+cardW-pad-bLen, y+pad); ctx.lineTo(x+cardW-pad, y+pad); ctx.lineTo(x+cardW-pad, y+pad+bLen); ctx.stroke();
+  // BL
+  ctx.beginPath(); ctx.moveTo(x+pad, y+cardH-pad-bLen); ctx.lineTo(x+pad, y+cardH-pad); ctx.lineTo(x+pad+bLen, y+cardH-pad); ctx.stroke();
+  // BR
+  ctx.beginPath(); ctx.moveTo(x+cardW-pad-bLen, y+cardH-pad); ctx.lineTo(x+cardW-pad, y+cardH-pad); ctx.lineTo(x+cardW-pad, y+cardH-pad-bLen); ctx.stroke();
+
+  if (state.style === 'neon-shield' || state.style === 'glass-card') {
+    drawShieldIcon(ctx, 0, y + 135, 118, theme, pulse);
+
+    // Glitch Brand Title
+    const glitchActive = (Math.floor(elapsed * 8) % 14 === 0);
+    ctx.font = '900 84px "Segoe UI", Roboto, sans-serif';
+    if (glitchActive) {
+      ctx.fillStyle = '#ff0055';
+      drawCenteredText(ctx, state.brand, -6, y + 275);
+      ctx.fillStyle = '#00f0ff';
+      drawCenteredText(ctx, state.brand, 6, y + 275);
+    }
+    ctx.fillStyle = '#ffffff';
+    drawCenteredText(ctx, state.brand, 0, y + 275);
+
+    // Slogan
+    ctx.font = '600 36px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    drawCenteredText(ctx, state.slogan, 0, y + 355);
+
+    // Handle pill
+    drawHandlePill(0, y + 465, 520, 78, theme);
+  }
+
+  else if (state.style === 'speedtest') {
+    // Speedometer Arc
+    const arcY = y + 195;
+    const rad = 115;
+    ctx.beginPath();
+    ctx.arc(0, arcY, rad, Math.PI * 0.85, Math.PI * 2.15);
+    ctx.lineWidth = 18;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.stroke();
+
+    const prog = Math.min(1, elapsed / 1.1);
+    const easedProg = easeOutCubic(prog);
+    ctx.beginPath();
+    ctx.arc(0, arcY, rad, Math.PI * 0.85, Math.PI * (0.85 + 1.3 * easedProg));
+    ctx.lineWidth = 18;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = theme.primary;
+    ctx.stroke();
+
+    const speedVal = Math.round(980 * easedProg);
+    ctx.font = '900 58px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    drawCenteredText(ctx, speedVal + '', 0, arcY - 8);
+
+    ctx.font = '700 16px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = theme.primary;
+    drawCenteredText(ctx, 'МБИТ/С • PING 12 MS', 0, arcY + 32);
+
+    ctx.font = '900 68px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    drawCenteredText(ctx, state.brand, 0, y + 310);
+
+    ctx.font = '600 32px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    drawCenteredText(ctx, state.slogan, 0, y + 375);
+
+    drawHandlePill(0, y + 475, 520, 76, theme);
+  }
+
+  else if (state.style === 'unlocked') {
+    drawShieldIcon(ctx, 0, y + 115, 96, theme, pulse);
+
+    ctx.font = '900 72px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    drawCenteredText(ctx, state.brand, 0, y + 235);
+
+    ctx.font = '700 32px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = theme.primary;
+    drawCenteredText(ctx, 'ДОСТУП ПОЛНОСТЬЮ ОТКРЫТ', 0, y + 295);
+
+    const perks = [
+      '✓ YouTube 4K / TikTok / Instagram без тормозов',
+      '✓ Игры и стриминг с минимальным пингом',
+      '✓ Подключение в 1 клик на все устройства'
+    ];
+    ctx.font = '600 28px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#e2e8f0';
+    perks.forEach((line, idx) => {
+      drawCenteredText(ctx, line, 0, y + 368 + idx * 48);
+    });
+
+    drawHandlePill(0, y + 575, 540, 78, theme);
+  }
+
+  ctx.restore();
+}
+
+function drawWatermark(elapsed, dur, theme) {
+  const env = getEnvelope(elapsed, dur);
+  const pulse = 1 + Math.sin(elapsed * 6) * 0.08;
+
+  // TikTok Safe Zone margins
+  const marginX = 56;
+  const marginTop = 180;
+  const marginBottom = 340;
+
+  let boxW = 430;
+  let boxH = 112;
+  if (state.style === 'wm-stamp') { boxW = 380; boxH = 136; }
+  if (state.style === 'wm-minimal') { boxW = 390; boxH = 98; }
+
+  let bx = marginX;
+  let by = marginTop;
+  if (state.pos === 'tr') { bx = W - marginX - boxW; by = marginTop; }
+  if (state.pos === 'bl') { bx = marginX; by = H - marginBottom - boxH; }
+  if (state.pos === 'br') { bx = W - marginX - boxW; by = H - marginBottom - boxH; }
+
+  ctx.save();
+  ctx.globalAlpha = env.alpha;
+  ctx.translate(bx + boxW / 2, by + boxH / 2);
+  ctx.scale(env.scale, env.scale);
+
+  const x = -boxW / 2;
+  const y = -boxH / 2;
+
+  if (state.style === 'wm-capsule') {
+    roundRect(ctx, x, y, boxW, boxH, boxH / 2);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.88)';
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = theme.primary;
+    ctx.stroke();
+
+    drawShieldIcon(ctx, x + 58, 0, 52, theme, 1);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '900 32px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(state.brand, x + 106, -4);
+
+    ctx.font = '700 24px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = theme.primary;
+    ctx.fillText(state.handle, x + 106, 28);
+  }
+
+  else if (state.style === 'wm-status') {
+    roundRect(ctx, x, y, boxW, boxH, 24);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.88)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.stroke();
+
+    // Pulsing green/theme dot
+    ctx.beginPath();
+    ctx.arc(x + 42, -16, 11 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = '#22c55e';
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '800 26px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#86efac';
+    ctx.fillText('VPN ACTIVE • ' + state.brand, x + 68, -7);
+
+    ctx.font = '700 25px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(state.handle, x + 32, 30);
+  }
+
+  else if (state.style === 'wm-stamp') {
+    roundRect(ctx, x, y, boxW, boxH, 22);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.82)';
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = theme.primary;
+    ctx.stroke();
+
+    ctx.font = '900 40px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    drawCenteredText(ctx, state.brand, 0, -22);
+
+    drawHandlePill(0, 28, boxW - 44, 48, theme);
+  }
+
+  else if (state.style === 'wm-minimal') {
+    roundRect(ctx, x, y, boxW, boxH, 20);
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.72)';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = theme.primary;
+    ctx.stroke();
+
+    drawShieldIcon(ctx, x + 50, 0, 46, theme, 1);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '800 30px "Segoe UI", Roboto, sans-serif';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(state.handle, x + 92, 10);
+  }
+
+  ctx.restore();
+}
+
+function drawBottomBar(elapsed, dur, theme) {
+  const env = getEnvelope(elapsed, dur);
+  const barW = 940;
+  const barH = 185;
+  const cx = W / 2;
+  const cy = H - 430; // Above TikTok caption area
+
+  ctx.save();
+  ctx.globalAlpha = env.alpha;
+  ctx.translate(cx, cy + (1 - env.scale) * 120);
+
+  const x = -barW / 2;
+  const y = -barH / 2;
+
+  roundRect(ctx, x, y, barW, barH, 32);
+  ctx.fillStyle = 'rgba(11, 16, 29, 0.93)';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = theme.primary;
+  ctx.stroke();
+
+  drawShieldIcon(ctx, x + 82, 0, 76, theme, 1);
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = '900 42px "Segoe UI", Roboto, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(state.brand, x + 148, -14);
+
+  ctx.font = '600 25px "Segoe UI", Roboto, sans-serif';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillText(state.slogan, x + 148, 28);
+
+  // Right Pill
+  drawHandlePill(x + barW - 185, 0, 310, 74, theme);
+
+  ctx.restore();
+}
+
+function drawPushNotification(elapsed, dur, theme) {
+  const env = getEnvelope(elapsed, dur);
+  const boxW = 940;
+  const boxH = 180;
+  const cx = W / 2;
+  const cy = 230;
+
+  ctx.save();
+  ctx.globalAlpha = env.alpha;
+  ctx.translate(cx, cy - (1 - env.scale) * 140);
+
+  const x = -boxW / 2;
+  const y = -boxH / 2;
+
+  const isNeon = state.style === 'push-neon';
+
+  roundRect(ctx, x, y, boxW, boxH, 36);
+  ctx.fillStyle = isNeon ? 'rgba(12, 18, 34, 0.94)' : 'rgba(28, 34, 48, 0.94)';
+  ctx.fill();
+  ctx.lineWidth = isNeon ? 4 : 2;
+  ctx.strokeStyle = isNeon ? theme.primary : 'rgba(255,255,255,0.22)';
+  ctx.stroke();
+
+  // App Icon square
+  roundRect(ctx, x + 28, y + 32, 116, 116, 26);
+  ctx.fillStyle = '#090d16';
+  ctx.fill();
+  drawShieldIcon(ctx, x + 86, y + 90, 66, theme, 1);
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = '800 32px "Segoe UI", Roboto, sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(state.brand + ' • ' + state.handle, x + 170, y + 72);
+
+  ctx.font = '500 27px "Segoe UI", Roboto, sans-serif';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillText(state.sub, x + 170, y + 124);
+
+  ctx.textAlign = 'right';
+  ctx.font = '600 23px "Segoe UI", Roboto, sans-serif';
+  ctx.fillStyle = theme.primary;
+  ctx.fillText('сейчас', x + boxW - 32, y + 68);
+
+  ctx.restore();
+}
+
+function renderFrame(now) {
+  if (state.offline) { requestAnimationFrame(renderFrame); return; }
+  const theme = THEMES[state.theme];
+  const rawSec = (now - state.startTime) / 1000;
+  const elapsed = rawSec % state.duration;
+
+  if (!state.isExporting) {
+    document.getElementById('timeCounter').textContent = elapsed.toFixed(1);
+  }
+
+  drawBackground(rawSec, theme);
+
+  if (state.type === 'banner') drawBanner(elapsed, state.duration, theme);
+  else if (state.type === 'watermark') drawWatermark(elapsed, state.duration, theme);
+  else if (state.type === 'bottom') drawBottomBar(elapsed, state.duration, theme);
+  else if (state.type === 'push') drawPushNotification(elapsed, state.duration, theme);
+
+  requestAnimationFrame(renderFrame);
+}
+
+// ============================================================
+// ALPHA EXPORT v11: WebM VP9 с НАСТОЯЩИМ альфа-каналом.
+// Chrome MediaRecorder теряет альфу (получается чёрный фон), поэтому видео
+// кодируется вручную через WebCodecs: цвет и маска прозрачности — два
+// отдельных VP9-потока, которые упаковываются в WebM (AlphaMode=1 + BlockAdditions).
+// ============================================================
+const FPS_EXPORT = 60;
+
+function drawSceneAt(rawSec, elapsed) {
+  const theme = THEMES[state.theme];
+  drawBackground(rawSec, theme);
+  if (state.type === 'banner') drawBanner(elapsed, state.duration, theme);
+  else if (state.type === 'watermark') drawWatermark(elapsed, state.duration, theme);
+  else if (state.type === 'bottom') drawBottomBar(elapsed, state.duration, theme);
+  else if (state.type === 'push') drawPushNotification(elapsed, state.duration, theme);
+}
+
+const nextTick = () => new Promise(r => setTimeout(r, 0));
+const downloadBlob = (blob, name) => {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+};
+const exportFileName = (ext) =>
+  `CTG_VPN_${state.type}_${state.style}_ALPHA_${state.duration.toFixed(1)}s.${ext}`;
+
+// ---------- минимальный EBML / WebM muxer ----------
+const EBML = (() => {
+  const enc = new TextEncoder();
+  const cat = (arrs) => {
+    let n = 0; for (const a of arrs) n += a.length;
+    const out = new Uint8Array(n); let o = 0;
+    for (const a of arrs) { out.set(a, o); o += a.length; }
+    return out;
+  };
+  const vsize = (n) => {
+    let len = 1; while (len < 8 && n >= Math.pow(2, 7 * len) - 1) len++;
+    const out = new Uint8Array(len);
+    let v = n;
+    for (let i = len - 1; i >= 0; i--) { out[i] = v % 256; v = Math.floor(v / 256); }
+    out[0] |= (0x80 >> (len - 1));
+    return out;
+  };
+  const el = (id, payload) => cat([Uint8Array.from(id), vsize(payload.length), payload]);
+  const uint = (id, n, fixed) => {
+    let len = fixed || 1;
+    if (!fixed) while (Math.pow(256, len) <= n) len++;
+    const b = new Uint8Array(len); let v = n;
+    for (let i = len - 1; i >= 0; i--) { b[i] = v % 256; v = Math.floor(v / 256); }
+    return el(id, b);
+  };
+  const sint = (id, n) => {
+    const b = new Uint8Array(4); new DataView(b.buffer).setInt32(0, n); return el(id, b);
+  };
+  const flt64 = (id, x) => { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, x); return el(id, b); };
+  const str = (id, s) => el(id, enc.encode(s));
+  return { cat, el, uint, sint, flt64, str };
+})();
+
+function buildWebM(frames, w, h, fps, audio = null) {
+  // frames: [{color:Uint8Array, alpha:Uint8Array, key:boolean}]
+  const { cat, el, uint, sint, flt64, str } = EBML;
+  const tc = (i) => Math.round(i * 1000 / fps);
+  const header = el([0x1A,0x45,0xDF,0xA3], cat([
+    uint([0x42,0x86],1), uint([0x42,0xF7],1), uint([0x42,0xF2],4), uint([0x42,0xF3],8),
+    str([0x42,0x82],'webm'), uint([0x42,0x87],4), uint([0x42,0x85],2)
+  ]));
+  const durationMs = tc(frames.length);
+  const info = el([0x15,0x49,0xA9,0x66], cat([
+    uint([0x2A,0xD7,0xB1],1000000), flt64([0x44,0x89],durationMs),
+    str([0x4D,0x80],'CTG Studio'), str([0x57,0x41],'CTG Studio alpha muxer')
+  ]));
+  const entries = [el([0xAE], cat([
+    uint([0xD7],1), uint([0x73,0xC5],1), uint([0x83],1), uint([0x9C],0),
+    str([0x86],'V_VP9'), uint([0x23,0xE3,0x83], Math.round(1e9 / fps)),
+    el([0xE0], cat([uint([0xB0],w), uint([0xBA],h), uint([0x53,0xC0],1)]))
+  ]))];
+  if (audio) entries.push(el([0xAE], cat([
+    uint([0xD7],2), uint([0x73,0xC5],2), uint([0x83],2), uint([0x9C],0),
+    str([0x86],'A_OPUS'), el([0x63,0xA2], audio.header),
+    uint([0x56,0xAA], audio.delayNs), uint([0x56,0xBB], 80_000_000),
+    el([0xE1], cat([flt64([0xB5],48000), uint([0x9F], audio.channels)]))
+  ])));
+  const tracks = el([0x16,0x54,0xAE,0x6B], cat(entries));
+
+  // кластеры: новый кластер на каждом ключевом кадре
+  const clusters = []; let cur = null, audioIndex = 0;
+  const appendAudioBefore = (time) => {
+    if (!audio || !cur) return;
+    while (audioIndex < audio.packets.length) {
+      const packet = audio.packets[audioIndex];
+      const timestamp = Math.round(packet.timestamp / 1000);
+      if (timestamp >= time) break;
+      const rel = timestamp - cur.start;
+      const padding = ++audioIndex === audio.packets.length ? audio.paddingNs : 0;
+      const head = Uint8Array.of(0x82, (rel >> 8) & 255, rel & 255, padding ? 0 : 0x80);
+      const data = cat([head, packet.data]);
+      cur.parts.push(padding
+        ? el([0xA0], cat([el([0xA1], data), sint([0x75,0xA2], padding)]))
+        : el([0xA3], data));
+    }
+  };
+  frames.forEach((f, i) => {
+    appendAudioBefore(tc(i));
+    if (f.key || !cur) { cur = { start: tc(i), parts: [] }; clusters.push(cur); }
+    const rel = tc(i) - cur.start;
+    const blockHead = new Uint8Array([0x81, (rel >> 8) & 255, rel & 255, 0x00]);
+    const parts = [
+      el([0xA1], cat([blockHead, f.color])),
+      el([0x75,0xA1], el([0xA6], cat([uint([0xEE],1), el([0xA5], f.alpha)])))
+    ];
+    if (!f.key) {
+      const prevRel = tc(i - 1) - cur.start;
+      parts.push(sint([0xFB], prevRel - rel));
+    }
+    cur.parts.push(el([0xA0], cat(parts)));
+  });
+  appendAudioBefore(Infinity);
+  const clusterEls = clusters.map(c => el([0x1F,0x43,0xB6,0x75], cat([uint([0xE7], c.start), ...c.parts])));
+
+  // SeekHead фиксированного размера -> позиции считаем заранее
+  const seekEntry = (idBytes, pos) => el([0x4D,0xBB], cat([el([0x53,0xAB], Uint8Array.from(idBytes)), uint([0x53,0xAC], pos, 4)]));
+  const shSize = el([0x11,0x4D,0x9B,0x74], cat([seekEntry([0x15,0x49,0xA9,0x66],0), seekEntry([0x16,0x54,0xAE,0x6B],0), seekEntry([0x1C,0x53,0xBB,0x6B],0)])).length;
+  const posInfo = shSize;
+  const posTracks = posInfo + info.length;
+  let p = posTracks + tracks.length;
+  const clusterPos = clusters.map((c, i) => { const pos = p; p += clusterEls[i].length; return pos; });
+  const posCues = p;
+  const cues = el([0x1C,0x53,0xBB,0x6B], cat(clusters.map((c, i) =>
+    el([0xBB], cat([uint([0xB3], c.start), el([0xB7], cat([uint([0xF7],1), uint([0xF1], clusterPos[i], 4)]))])))));
+  const seekHead = el([0x11,0x4D,0x9B,0x74], cat([
+    seekEntry([0x15,0x49,0xA9,0x66], posInfo), seekEntry([0x16,0x54,0xAE,0x6B], posTracks), seekEntry([0x1C,0x53,0xBB,0x6B], posCues)
+  ]));
+  const segment = el([0x18,0x53,0x80,0x67], cat([seekHead, info, tracks, ...clusterEls, cues]));
+  return cat([header, segment]);
+}
+
+// ---------- конвертация RGBA (straight) -> I420 BT.709 limited ----------
+function rgbaToI420(rgba, w, h, out) {
+  const ySize = w * h, cw = w >> 1, ch = h >> 1;
+  const U = ySize, V = ySize + cw * ch;
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      let uSum = 0, vSum = 0;
+      for (let dy = 0; dy < 2; dy++) {
+        for (let dx = 0; dx < 2; dx++) {
+          const i = ((y + dy) * w + (x + dx)) * 4;
+          const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+          out[(y + dy) * w + x + dx] = (16 + 0.18259 * r + 0.61423 * g + 0.06201 * b + 0.5) | 0;
+          uSum += -0.10064 * r - 0.33857 * g + 0.43922 * b;
+          vSum += 0.43922 * r - 0.39894 * g - 0.04027 * b;
+        }
+      }
+      const ci = (y >> 1) * cw + (x >> 1);
+      out[U + ci] = (128 + uSum / 4 + 0.5) | 0;
+      out[V + ci] = (128 + vSum / 4 + 0.5) | 0;
+    }
+  }
+}
+
+async function readExportAudio(audioUrl, audioFile) {
+  if (audioFile) return audioFile.arrayBuffer();
+  const response = await fetch(audioUrl).catch(() => null);
+  if (!response?.ok) throw new Error('Не удалось прочитать озвучку из библиотеки. Попробуйте загрузить файл вручную.');
+  return response.arrayBuffer();
+}
+
+async function encodeAlphaAudio(audioUrl, audioFile, duration) {
+  if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') {
+    throw new Error('Для прозрачного WebM со звуком откройте сайт в актуальном Chrome или Edge.');
+  }
+  const sampleRate = 48000;
+  const buffer = await new OfflineAudioContext(1, 1, sampleRate)
+    .decodeAudioData(await readExportAudio(audioUrl, audioFile));
+  const length = Math.min(buffer.length, Math.round(duration * sampleRate));
+  const channels = Math.min(2, buffer.numberOfChannels);
+  let pcm = buffer;
+  if (buffer.numberOfChannels > channels) {
+    const mix = new OfflineAudioContext(channels, length, sampleRate);
+    const source = mix.createBufferSource();
+    source.buffer = buffer;
+    source.connect(mix.destination);
+    source.start();
+    pcm = await mix.startRendering();
+  }
+  const config = { codec: 'opus', sampleRate, numberOfChannels: channels,
+    bitrate: channels === 1 ? 96000 : 128000, opus: { frameDuration: 20000 } };
+  if (!(await AudioEncoder.isConfigSupported(config)).supported) {
+    throw new Error('Кодировщик Opus недоступен. Попробуйте актуальный Chrome или Edge.');
+  }
+
+  const packets = [];
+  let header, failure;
+  const encoder = new AudioEncoder({
+    output(chunk, metadata) {
+      if (metadata?.decoderConfig?.description) header = new Uint8Array(metadata.decoderConfig.description);
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      packets.push({ data, timestamp: chunk.timestamp, duration: chunk.duration });
+    },
+    error(error) { failure = error; }
+  });
+  try {
+    encoder.configure(config);
+    const data = new Float32Array(length * channels);
+    for (let c = 0; c < channels; c++) data.set(pcm.getChannelData(c).subarray(0, length), c * length);
+    const input = new AudioData({ format: 'f32-planar', sampleRate, numberOfChannels: channels,
+      numberOfFrames: length, timestamp: 0, data });
+    try { encoder.encode(input); } finally { input.close(); }
+    await encoder.flush();
+    if (failure) throw failure;
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
+  }
+  if (!packets.length || !header || header.length < 19 || new TextDecoder().decode(header.subarray(0, 8)) !== 'OpusHead') {
+    throw new Error('Кодировщик не вернул дорожку Opus в формате WebM. Попробуйте Chrome или Edge.');
+  }
+  const preSkip = new DataView(header.buffer, header.byteOffset, header.byteLength).getUint16(10, true);
+  const delayNs = Math.round(preSkip * 1e9 / sampleRate);
+  // Opus дополняет последний пакет; исключаем лишние сэмплы из воспроизведения.
+  const encodedNs = packets.reduce((total, packet) => total + packet.duration * 1000, 0);
+  const paddingNs = Math.max(0, encodedNs - Math.round((length + preSkip) * 1e9 / sampleRate));
+  return { header, channels, delayNs, paddingNs, packets };
+}
+
+async function exportAlphaWebM(setStatus) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') {
+    throw new Error('Браузер не поддерживает WebCodecs. Откройте в Chrome / Edge или используйте PNG-последовательность.');
+  }
+  const w = W, h = H, fps = FPS_EXPORT;
+  const total = Math.round(state.duration * fps);
+  const audio = state.type === 'banner' && state.audioEnabled && state.audioSrc
+    ? await encodeAlphaAudio(state.audioSrc, state.audioFile, total / fps)
+    : null;
+  let codec = 'vp09.00.41.08';
+  let cfgBase = { codec, width: w, height: h, framerate: fps, latencyMode: 'quality', alpha: 'discard' };
+  let sup = await VideoEncoder.isConfigSupported({ ...cfgBase, bitrate: 12e6 });
+  if (!sup.supported) {
+    codec = 'vp09.00.10.08'; cfgBase.codec = codec;
+    sup = await VideoEncoder.isConfigSupported({ ...cfgBase, bitrate: 12e6 });
+    if (!sup.supported) throw new Error('VP9-кодировщик недоступен в этом браузере. Используйте PNG-последовательность.');
+  }
+
+  const colorOut = new Map(), alphaOut = new Map(); let encErr = null;
+  const mk = (store) => new VideoEncoder({
+    output: (chunk) => {
+      const buf = new Uint8Array(chunk.byteLength); chunk.copyTo(buf);
+      store.set(chunk.timestamp, { data: buf, key: chunk.type === 'key' });
+    },
+    error: (e) => { encErr = e; }
+  });
+  const encC = mk(colorOut), encA = mk(alphaOut);
+  encC.configure({ ...cfgBase, bitrate: 12e6 });
+  encA.configure({ ...cfgBase, bitrate: 4e6 });
+
+  const yuvC = new Uint8Array(w * h * 3 / 2);
+  const yuvA = new Uint8Array(w * h * 3 / 2);
+  yuvA.fill(128, w * h); // U/V = 128 (серый)
+
+  const prevOffline = state.offline; state.offline = true;
+  try {
+    for (let i = 0; i < total; i++) {
+      if (encErr) throw encErr;
+      const t = i / fps;
+      drawSceneAt(t, t);
+      const img = ctx.getImageData(0, 0, w, h).data; // straight (не premultiplied) RGBA
+
+      rgbaToI420(img, w, h, yuvC);
+      // маска: Y = alpha (0..255 как есть, полный диапазон — так читают libvpx/ffmpeg/Chrome)
+      for (let p = 0, n = w * h; p < n; p++) yuvA[p] = img[p * 4 + 3];
+
+      const ts = Math.round(i * 1e6 / fps);
+      const dur = Math.round(1e6 / fps);
+      const key = (i % fps === 0);
+      const fC = new VideoFrame(yuvC, { format: 'I420', codedWidth: w, codedHeight: h, timestamp: ts, duration: dur,
+        colorSpace: { primaries: 'bt709', transfer: 'bt709', matrix: 'bt709', fullRange: false } });
+      const fA = new VideoFrame(yuvA, { format: 'I420', codedWidth: w, codedHeight: h, timestamp: ts, duration: dur });
+      encC.encode(fC, { keyFrame: key });
+      encA.encode(fA, { keyFrame: key });
+      fC.close(); fA.close();
+
+      while (encC.encodeQueueSize > 4 || encA.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4));
+      if (i % 4 === 0) { setStatus(i + 1, total); await nextTick(); }
+    }
+    await encC.flush(); await encA.flush();
+    if (encErr) throw encErr;
+  } finally {
+    state.offline = prevOffline;
+    try { encC.close(); } catch (e) {}
+    try { encA.close(); } catch (e) {}
+  }
+
+  const frames = [];
+  for (let i = 0; i < total; i++) {
+    const ts = Math.round(i * 1e6 / fps);
+    const c = colorOut.get(ts), a = alphaOut.get(ts);
+    if (!c || !a) throw new Error('Кодировщик вернул не все кадры (кадр ' + i + '). Попробуйте ещё раз.');
+    frames.push({ color: c.data, alpha: a.data, key: c.key && a.key });
+  }
+  frames[0].key = true;
+  return new Blob([buildWebM(frames, w, h, fps, audio)], { type: 'video/webm' });
+}
+
+// ---------- запасной вариант: PNG-последовательность в ZIP (альфа 100%) ----------
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+
+function buildZip(files) {
+  const enc = new TextEncoder(); const parts = []; const central = []; let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  let csize = 0; for (const c of central) csize += c.length;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, csize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+
+async function exportPngZip(setStatus) {
+  const fps = FPS_EXPORT, total = Math.round(state.duration * fps);
+  const files = [];
+  const prevOffline = state.offline; state.offline = true;
+  try {
+    for (let i = 0; i < total; i++) {
+      const t = i / fps;
+      drawSceneAt(t, t);
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      files.push({ name: `frame_${String(i).padStart(4, '0')}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+      if (i % 4 === 0) { setStatus(i + 1, total); await nextTick(); }
+    }
+  } finally { state.offline = prevOffline; }
+  return buildZip(files);
+}
+
+async function runAlphaExport(kind) {
+  if (state.isExporting) return;
+  state.isExporting = true;
+  const btn = document.getElementById('downloadBtn');
+  const zipBtn = document.getElementById('pngZipBtn');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+  btn.disabled = true; zipBtn.disabled = true;
+  progressWrap.style.display = 'block'; progressBar.style.width = '0%';
+  const setStatus = (i, n) => {
+    const pct = Math.round(i / n * 100);
+    progressBar.style.width = pct + '%';
+    (kind === 'zip' ? zipBtn : btn).textContent = `⏳ Рендер: ${pct}% (${i}/${n} кадров)...`;
+  };
+  try {
+    if (kind === 'zip') downloadBlob(await exportPngZip(setStatus), exportFileName('zip'));
+    else {
+      if (audioPreview) audioPreview.pause();
+      const name = exportFileName('webm');
+      downloadBlob(await exportAlphaWebM(setStatus), name);
+    }
+  } catch (e) {
+    console.error(e);
+    alert('Ошибка экспорта: ' + (e && e.message ? e.message : e));
+  } finally {
+    state.isExporting = false; btn.disabled = false; zipBtn.disabled = false;
+    progressWrap.style.display = 'none';
+    zipBtn.textContent = '🧩 Запасной вариант: PNG-последовательность (ZIP, альфа)';
+    updateDownloadLabel();
+  }
+}
+document.getElementById('pngZipBtn').onclick = () => {
+  if (state.bg !== 'transparent') { alert('Выберите фон «Прозрачный (Alpha)»'); return; }
+  runAlphaExport('zip');
+};
+
+// Прозрачный фон экспортируется через WebCodecs, остальные фоны — через MediaRecorder.
+document.getElementById('downloadBtn').onclick = async () => {
+  if (state.isExporting) return;
+  const exportWithAudio = state.audioEnabled && state.type === 'banner';
+  if (exportWithAudio && state.audioLoading) return;
+  if (exportWithAudio && needsHttpForAudio()) { alert(FILE_AUDIO_EXPORT_HINT); return; }
+
+  // Для WebM с озвучкой хронометражи должны совпадать.
+  if (state.audioEnabled && state.type === 'banner' && state.audioSrc && !hasMatchingAudioDuration()) {
+    alert(`Нельзя скачать баннер: длительность озвучки (${fmtSec(state.audioDuration)} сек) должна совпадать с длительностью видео (${fmtSec(state.duration)} сек). Допуск — ${AUDIO_DURATION_TOLERANCE.toFixed(2)} сек.`);
+    updateAudioWarning();
+    return;
+  }
+  if (state.bg === 'transparent') { runAlphaExport('webm'); return; }
+
+  state.isExporting = true;
+
+  const btn = document.getElementById('downloadBtn');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressBar = document.getElementById('progressBar');
+
+  btn.disabled = true;
+  progressWrap.style.display = 'block';
+  progressBar.style.width = '0%';
+
+  if (audioPreview) audioPreview.pause();
+
+  const audioUrl = exportWithAudio ? state.audioSrc : '';
+  const audioFile = exportWithAudio ? state.audioFile : null;
+  const duration = state.duration;
+  const fileName = `CTG_VPN_${state.type}_${state.style}_${state.bg}_${duration.toFixed(1)}s.webm`;
+  let stream, audioCtx, audioTrack, audioSource, recorder, timer;
+
+  try {
+    if (audioUrl) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error('Браузер не поддерживает Web Audio');
+      audioCtx = new AudioContextClass();
+      // Возобновляем контекст по клику, до ожидания загрузки файла.
+      const [, buffer] = await Promise.all([
+        audioCtx.resume(),
+        (async () => {
+          return audioCtx.decodeAudioData(await readExportAudio(audioUrl, audioFile));
+        })()
+      ]);
+      const destination = audioCtx.createMediaStreamDestination();
+      audioTrack = destination.stream.getAudioTracks()[0];
+      if (!audioTrack) throw new Error('Не удалось создать аудиодорожку');
+      audioSource = audioCtx.createBufferSource();
+      audioSource.buffer = buffer;
+      audioSource.connect(destination);
+    }
+
+    drawSceneAt(0, 0);
+    stream = canvas.captureStream(60);
+    if (audioTrack) stream.addTrack(audioTrack);
+
+    const mimeCandidates = audioTrack
+      ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m));
+    if (!mimeType) throw new Error('Браузер не поддерживает запись WebM');
+    recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 14_000_000 });
+
+    const chunks = [];
+    const blob = await new Promise((resolve, reject) => {
+      recorder.ondataavailable = e => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onerror = event => reject(event.error || new Error('Ошибка записи WebM'));
+      recorder.onstop = () => {
+        if (!chunks.length) return reject(new Error('Записанное видео пустое'));
+        resolve(new Blob(chunks, { type: chunks[0].type || recorder.mimeType || mimeType }));
+      };
+
+      // Сначала запускаем запись, затем с нулевой отметки — анимацию и озвучку.
+      recorder.start();
+      resetClock();
+      const exportStart = state.startTime;
+      if (audioSource) audioSource.start();
+
+      const durMs = duration * 1000;
+      timer = setInterval(() => {
+        const passed = performance.now() - exportStart;
+        const pct = Math.min(100, passed / durMs * 100);
+        progressBar.style.width = pct + '%';
+        btn.textContent = `Рендер видео: ${Math.round(pct)}%...`;
+        if (passed >= durMs && recorder.state === 'recording') recorder.stop();
+      }, 50);
+    });
+    downloadBlob(blob, fileName);
+  } catch (error) {
+    console.error(error);
+    alert(`Ошибка экспорта видео: ${error.message || error}`);
+  } finally {
+    clearInterval(timer);
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    else if (audioTrack) audioTrack.stop();
+    if (audioCtx) await audioCtx.close().catch(() => {});
+    state.isExporting = false;
+    progressWrap.style.display = 'none';
+    updateDownloadLabel();
+  }
+};
+
+renderStyleButtons();
+updateDownloadLabel();
+updateAudioVisibility();
+updateAudioToggleUI();
+requestAnimationFrame(renderFrame);
+</script>
+</body>
+</html>
