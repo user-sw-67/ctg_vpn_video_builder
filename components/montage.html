@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CTG VPN — Автомонтаж Reels v5</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <style>
   :root {
     --bg: #0b0f14;
@@ -25,13 +26,22 @@
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
   .card h3 { margin: 0 0 10px; font-size: 16px; color: #fff; }
   .dropzone {
-    display: block; border: 2px dashed var(--border); border-radius: 8px; padding: 20px; text-align: center;
+    display: block; width: 100%; border: 2px dashed var(--border); border-radius: 8px; padding: 20px; text-align: center;
     cursor: pointer; transition: 0.2s; font-size: 13px; color: var(--muted);
   }
   .dropzone:hover { border-color: var(--accent); color: #fff; background: rgba(0, 229, 195, 0.04); }
   input[type="file"] { display: none; }
   .file-list { margin-top: 10px; font-size: 12px; color: var(--accent); }
-  .file-list div { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .grid-3 > .card { min-width: 0; }
+  .dropzone.is-dragging { border-color: var(--accent); background: rgba(0, 229, 195, .08); }
+  .dropzone[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+  .file-list label, .file-list .file-row {
+    display: flex; align-items: center; gap: 8px; padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .file-list label { cursor: pointer; }
+  .file-list input { flex: none; margin: 0; accent-color: var(--accent); }
+  .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .controls {
     display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 20px;
@@ -120,22 +130,115 @@
     color: #e5e7eb; display: inline-flex; align-items: center; gap: 6px;
   }
   .slot-pill.ins { border-color: rgba(0, 229, 195, 0.45); background: rgba(0, 229, 195, 0.08); color: var(--accent); }
-  .slot-pill input[type="number"] { width: 58px; padding: 5px 22px 5px 4px; text-align: center; font-weight: 700; border-radius: 8px; }
-  .slot-pill select { min-width: 0; width: 150px; padding: 5px 26px 5px 7px; border-radius: 8px; }
+  .slot-pill select, .slot-pill .custom-select { min-width: 0; width: 170px; }
+  .q-title > span { overflow-wrap: anywhere; }
+  .opt-group { min-width: 0; max-width: 100%; }
+  .controls .custom-select { max-width: min(440px, 53vw); }
+  .help { position: relative; }
+  .help button {
+    display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+    border: 1px solid #425c73; border-radius: 50%; background: #13283c; color: #a7eced;
+  }
+  .help button:hover { background: #1d4565; }
+  .help [role="tooltip"] {
+    visibility: hidden; position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 8px);
+    transform: translateX(-50%); width: 220px; padding: 10px 12px; border: 1px solid #42627f;
+    border-radius: 9px; background: #101d2e; box-shadow: 0 8px 22px #0007;
+    color: var(--text); font-size: 12px; font-weight: 400; line-height: 1.45;
+  }
+  .help:hover [role="tooltip"], .help:focus-within [role="tooltip"] { visibility: visible; }
+  .opt-group[hidden] { display: none; }
 
   .status { font-size: 13px; font-weight: 600; min-width: 100px; text-align: right; }
   .status.done { color: var(--accent); }
   .status.proc { color: #fbbf24; }
   .status.err { color: #f87171; }
   .queue-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .result-preview { width: 180px; max-width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #000; }
-  .batch-actions { display: flex; gap: 8px; margin: 0 0 16px; flex-wrap: wrap; }
-
-  .preview-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-top: 20px; }
-  canvas { background: #000; border-radius: 12px; border: 1px solid var(--border); height: 520px; width: 292px; object-fit: contain; }
+  .batch-actions { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; flex-wrap: wrap; }
+  #zip-status { color: var(--muted); font-size: 13px; }
+  .task-download {
+    display: inline-block; padding: 6px 12px; border-radius: 8px; background: var(--accent);
+    color: #051b18; font-size: 12px; font-weight: 600; text-decoration: none;
+  }
+  .task-download:hover { background: var(--accent-hover); }
+  .task-download[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+  .task-name { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; margin-bottom: 10px; color: #a7b8c8; font-size: 12px; }
+  .task-name input {
+    width: min(240px, 55vw); min-width: 120px; padding: 7px 10px; border: 1px solid #38516c;
+    border-radius: 9px; background: #0b1420; color: var(--text); font-size: 13px;
+  }
+  .render-warning {
+    position: sticky; top: 10px; z-index: 10;
+    display: flex; align-items: flex-start; gap: 12px; margin: 0 0 18px; padding: 15px 18px;
+    border: 1px solid #ff4657; border-radius: 12px; color: #fff;
+    background: linear-gradient(105deg, rgba(145, 17, 37, .97), rgba(73, 12, 27, .96));
+    box-shadow: 0 0 0 2px rgba(255, 55, 75, .16), 0 12px 30px rgba(117, 13, 31, .28);
+  }
+  .render-warning[hidden] { display: none; }
+  .render-warning-icon { flex: none; font-size: 24px; line-height: 1; }
+  .render-warning strong { display: block; margin-bottom: 4px; font-size: 15px; }
+  .render-warning span:last-child { color: #ffd7dd; font-size: 13px; line-height: 1.5; }
+  .preview-wrap { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 20px; }
+  .preview-player {
+    display: flex; flex-direction: column; gap: 10px;
+    flex: 0 1 318px; min-width: 0; padding: 12px;
+    border: 1px solid #2b3848; border-radius: 14px; background: #101720;
+  }
+  .preview-header { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  .preview-status { color: #aab8c8; font-size: 12px; }
+  .preview-screen { aspect-ratio: 9 / 16; background: #05090e; border-radius: 9px; overflow: hidden; }
+  .preview-screen > * { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .preview-picker { display: grid; gap: 6px; padding: 9px 10px; border: 1px solid #27384b; border-radius: 11px; background: #0b1119; }
+  .preview-picker-label { color: #aab8c8; font-size: 12px; font-weight: 600; }
+  .preview-picker-select, .preview-picker .custom-select, .preview-picker select { width: 100%; min-width: 0; }
+  .preview-picker .custom-select-trigger {
+    min-height: 40px; border-color: #395674; color: #eaf6ff; background: linear-gradient(145deg, #172b40, #102031);
+  }
+  .preview-picker .custom-select-trigger:hover, .preview-picker .is-open .custom-select-trigger { border-color: var(--accent); }
+  .preview-picker .custom-select-menu { border-color: #39627a; background: #101d2b; }
+  .preview-picker .custom-select-option { min-height: 36px; }
+  .preview-volume { display: flex; align-items: center; gap: 8px; color: #aab8c8; font-size: 12px; }
+  .preview-volume input { width: 82px; }
+  .result-controls {
+    display: grid; gap: 8px; padding: 10px;
+    border: 1px solid #243243; border-radius: 10px; background: #0b1119;
+  }
+  .result-timing {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    color: #c3cfdb; font-size: 12px; font-variant-numeric: tabular-nums;
+  }
+  .result-controls button {
+    min-height: 36px; padding: 6px 8px; border: 1px solid #34465a;
+    background: #182432; color: var(--text); font-size: 12px;
+  }
+  .result-controls button:hover:not(:disabled) { border-color: var(--accent); background: #233648; }
+  #result-play { background: var(--accent); border-color: var(--accent); color: #051b18; }
+  #result-play:hover:not(:disabled) { background: var(--accent-hover); }
+  #result-mute[aria-pressed="false"] { color: #aab8c8; text-decoration: line-through; }
+  #result-fullscreen { margin-left: auto; min-width: 36px; font-size: 19px; line-height: 1; }
+  .result-controls input[type="range"] {
+    min-width: 0; margin: 5px 0;
+    background: linear-gradient(to right, var(--accent) var(--fill, 0%), #36465a var(--fill, 0%));
+  }
+  #result-seek { width: 100%; }
+  #result-volume { flex: 1 1 48px; max-width: 100px; }
+  .result-controls input:disabled { opacity: .45; }
+  .preview-player :is(button, input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .preview-player:fullscreen, .preview-player.is-frame-fullscreen {
+    width: 100%; height: 100%; padding: 14px; border: 0; border-radius: 0; background: #080d14;
+  }
+  .preview-player.is-frame-fullscreen { position: fixed; inset: 0; z-index: 100; }
+  .preview-player:fullscreen .preview-screen, .preview-player.is-frame-fullscreen .preview-screen {
+    flex: 1; min-height: 0; aspect-ratio: auto;
+  }
+  .preview-player:fullscreen > :not(.preview-screen), .preview-player.is-frame-fullscreen > :not(.preview-screen) {
+    width: min(100%, 640px); align-self: center;
+  }
+  .preview-player [hidden] { display: none; }
   .log {
-    flex: 1; min-width: 300px; background: #070a0d; border: 1px solid var(--border);
-    border-radius: 12px; padding: 14px; min-height: 520px;
+    flex: 1; min-width: min(300px, 100%); background: #070a0d; border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; min-height: 240px; contain: size; overflow: auto; overflow-wrap: anywhere;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: #9ca3af; line-height: 1.6;
     white-space: pre-wrap;
   }
@@ -152,29 +255,29 @@
 
   <div class="grid-3">
     <div class="card">
-      <h3>1. Исходные видео (6 шт.)</h3>
-      <label class="dropzone" for="inp-sources">Нажми или перетащи MP4/MOV файлы сюда</label>
+      <h3>1. Исходные видео</h3>
+      <button type="button" class="dropzone" data-input="inp-sources">Добавить или перетащить видео</button>
       <input type="file" id="inp-sources" accept="video/*" multiple>
       <div class="file-list" id="list-sources">Файлы не выбраны</div>
     </div>
 
     <div class="card">
       <h3>2. Готовая вставка (5 сек, 1 шт.)</h3>
-      <label class="dropzone" for="inp-insert">Выбери видео-вставку (CTG VPN)</label>
-      <input type="file" id="inp-insert" accept="video/*">
+      <button type="button" class="dropzone" data-input="inp-insert">Добавить или перетащить варианты вставки</button>
+      <input type="file" id="inp-insert" accept="video/*" multiple>
       <div class="file-list" id="list-insert">Файл не выбран</div>
     </div>
 
     <div class="card">
       <h3>3. Плашки (водяной знак, низ, пуш)</h3>
-      <label class="dropzone" for="inp-overlays">Выбери файлы плашек (MP4/WebM/PNG)</label>
+      <button type="button" class="dropzone" data-input="inp-overlays">Добавить или перетащить видео и изображения</button>
       <input type="file" id="inp-overlays" accept="video/*,image/*" multiple>
       <div class="file-list" id="list-overlays">Файлы не выбраны</div>
     </div>
   </div>
 
   <div class="controls">
-    <label class="opt-group">
+    <div class="opt-group">
       <span>Фон плашек</span>
       <select id="key-mode" aria-label="Режим удаления фона">
         <option value="green" selected>Зеленый хромакей (Unmultiply + защита бирюзового)</option>
@@ -182,9 +285,9 @@
         <option value="black">Черный фон (Screen)</option>
         <option value="none">Без вырезания (прозрачный WebM/PNG)</option>
       </select>
-    </label>
+    </div>
 
-    <label class="opt-group">
+    <div class="opt-group">
       <span>Количество плашек</span>
       <select id="ov-count-mode" aria-label="Количество плашек">
         <option value="0">0 шт. (только вставка)</option>
@@ -195,12 +298,16 @@
         <option value="1-3">Рандом 1–3 шт.</option>
         <option value="all">Все загруженные</option>
       </select>
-    </label>
+    </div>
 
-    <label class="opt-group">
-      <span>Сила обрезки</span>
-      <input type="number" id="key-tol" value="42" min="5" max="85" aria-label="Сила обрезки">
-    </label>
+    <div class="opt-group" id="key-tol-group">
+      <label for="key-tol">Сила обрезки</label>
+      <span class="help">
+        <button type="button" aria-label="О силе обрезки" aria-describedby="key-tol-help">?</button>
+        <span role="tooltip" id="key-tol-help">Повышайте значение, если вокруг плашки остаётся фон. Снижайте, если пропадают детали по краям. Проверьте результат кнопкой «Тест плашки».</span>
+      </span>
+      <input type="number" id="key-tol" value="42" min="5" max="85" aria-describedby="key-tol-help">
+    </div>
 
     <div class="opt-group">
       <span>Вставка, сек</span>
@@ -212,15 +319,50 @@
      <button class="secondary" id="btn-randomize" disabled>Авто-рандом (сброс)</button>
      <button id="btn-render" disabled>Собрать все видео</button>
    </div>
-   <div class="batch-actions">
-     <button class="secondary small" id="btn-download-all" disabled>Скачать готовые видео</button>
+    <div class="render-warning" id="render-warning" role="alert" aria-live="assertive" hidden>
+      <span class="render-warning-icon" aria-hidden="true">!</span>
+      <span><strong>Не переключайте и не закрывайте вкладку. Не сворачивайте браузер.</strong>Дождитесь завершения всей очереди: в фоне браузер может пропускать кадры. Если вкладка скроется, монтаж дождётся вашего возвращения и начнёт запись текущего ролика заново.</span>
+    </div>
+    <div class="batch-actions">
+      <button class="secondary small" id="btn-download-all" type="button" disabled>Скачать готовые видео одним ZIP</button>
      <button class="secondary small" id="btn-clear-results" type="button">Очистить результаты</button>
+     <span id="zip-status" role="status"></span>
    </div>
 
    <div id="queue-container"></div>
 
   <div class="preview-wrap">
-    <canvas id="canvas" width="1080" height="1920"></canvas>
+    <section class="preview-player" aria-labelledby="preview-title">
+      <header class="preview-header">
+        <strong id="preview-title">Предпросмотр</strong>
+        <span class="preview-status" id="preview-status" role="status">Ожидает сборки</span>
+      </header>
+      <div class="preview-picker" id="preview-picker" hidden>
+        <span class="preview-picker-label" aria-hidden="true">Готовые ролики</span>
+        <div class="preview-picker-select" id="preview-picker-select"></div>
+      </div>
+      <div class="preview-screen" id="preview-screen" hidden>
+        <canvas id="canvas" width="1080" height="1920" aria-label="Кадр теста плашек"></canvas>
+        <video id="preview-result" aria-label="Готовый ролик" preload="metadata" muted playsinline hidden></video>
+      </div>
+      <div class="result-controls" id="result-controls" role="group" aria-label="Управление воспроизведением" hidden>
+        <input id="result-seek" type="range" min="0" max="0" step="any" value="0" aria-label="Перемотка" disabled>
+        <div class="result-timing">
+          <span id="result-position">Позиция 0:00</span>
+          <span id="result-duration">Длительность —</span>
+        </div>
+        <div class="preview-toolbar">
+          <button type="button" id="result-play" disabled>Воспроизвести</button>
+          <button type="button" id="result-mute" aria-label="Звук" aria-pressed="false" title="Включить звук"><span aria-hidden="true">♬</span></button>
+          <input id="result-volume" type="range" min="0" max="100" value="100" aria-label="Громкость ролика">
+          <button type="button" id="result-fullscreen" aria-label="На весь экран" title="На весь экран"><span aria-hidden="true">⛶</span></button>
+        </div>
+      </div>
+      <div class="preview-toolbar" id="live-controls" hidden>
+        <button type="button" class="secondary small" id="preview-mute">Включить звук</button>
+        <label class="preview-volume">Громкость <input id="preview-volume" type="range" min="0" max="100" value="80"></label>
+      </div>
+    </section>
     <div class="log" id="log">Готов к работе. Загрузите файлы выше...</div>
   </div>
 </div>
@@ -229,80 +371,545 @@
 <script>
 const state = {
   sources: [],
+  inserts: [],
   insert: null,
   overlays: [],
   tasks: [],
-  isRendering: false
+  isRendering: false,
+  isTesting: false
 };
 
 const logEl = document.getElementById('log');
 const downloadAllBtn = document.getElementById('btn-download-all');
 const clearResultsBtn = document.getElementById('btn-clear-results');
+const renderWarning = document.getElementById('render-warning');
+const canvas = document.getElementById('canvas');
+const canvasContext = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+const previewResult = document.getElementById('preview-result');
+const previewPlayer = previewResult.closest('.preview-player');
+const previewScreen = document.getElementById('preview-screen');
+const previewPicker = document.getElementById('preview-picker');
+const previewPickerSelect = document.getElementById('preview-picker-select');
+let previewChoice = null;
+const previewStatus = document.getElementById('preview-status');
+const resultControls = document.getElementById('result-controls');
+const resultPlay = document.getElementById('result-play');
+const resultSeek = document.getElementById('result-seek');
+const resultPosition = document.getElementById('result-position');
+const resultDuration = document.getElementById('result-duration');
+const resultMute = document.getElementById('result-mute');
+const resultVolume = document.getElementById('result-volume');
+const resultFullscreen = document.getElementById('result-fullscreen');
+const liveControls = document.getElementById('live-controls');
+const mutePreviewBtn = document.getElementById('preview-mute');
+const previewVolume = document.getElementById('preview-volume');
+let monitorGain = null;
+let previewMuted = true;
+let previewMode = 'idle';
+
+function updateMonitor() {
+  if (monitorGain) monitorGain.gain.value = previewMuted ? 0 : Number(previewVolume.value) / 100;
+  mutePreviewBtn.textContent = previewMuted ? 'Включить звук' : 'Выключить звук';
+}
+
+function showPreview(mode, status) {
+  previewMode = mode;
+  if (status !== undefined) previewStatus.textContent = status;
+  liveControls.hidden = mode !== 'live';
+  const showingResult = mode === 'result';
+  previewResult.hidden = previewPicker.hidden = resultControls.hidden = !showingResult;
+  canvas.hidden = showingResult;
+  previewScreen.hidden = mode === 'idle';
+  if (!showingResult) {
+    if (isResultFullscreen()) void fullscreenDocument.exitFullscreen().catch(() => {});
+    if (previewResult.hasAttribute('src')) {
+      previewResult.pause();
+      previewResult.removeAttribute('src');
+      previewResult.load();
+    }
+  }
+}
+
+function showResult(rebuild = true) {
+  if (rebuild) {
+    const selected = previewChoice?.value;
+    const readyTasks = state.tasks.filter((task) => task.blobUrl);
+    previewChoice = document.createElement('select');
+    previewChoice.className = 'preview-picker-native';
+    previewChoice.setAttribute('aria-label', 'Готовый ролик');
+    previewChoice.title = 'Выберите ролик для просмотра';
+    readyTasks.forEach((task) => previewChoice.add(new Option(`Ролик № ${task.id + 1} · ${task.source.name}`, task.id)));
+    if (readyTasks.some((task) => String(task.id) === selected)) previewChoice.value = selected;
+    previewChoice.addEventListener('change', () => showResult(false));
+    previewPickerSelect.replaceChildren(previewChoice);
+  }
+  const task = state.tasks[previewChoice?.value];
+  if (!task?.blobUrl) {
+    showPreview('idle', 'Ожидает сборки');
+    return;
+  }
+  const changed = previewResult.getAttribute('src') !== task.blobUrl;
+  if (changed) {
+    previewResult.pause();
+    previewResult.src = task.blobUrl;
+  }
+  showPreview('result');
+  updateResultStatus();
+  updateResultPlayback();
+  updateResultTime();
+}
+
+function formatResultTime(seconds) {
+  const total = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = String(Math.floor(total / 60) % 60).padStart(hours ? 2 : 1, '0');
+  const remainder = String(total % 60).padStart(2, '0');
+  return hours ? `${hours}:${minutes}:${remainder}` : `${minutes}:${remainder}`;
+}
+
+function updateResultTime() {
+  const { duration, currentTime, seekable, error } = previewResult;
+  const hasDuration = Number.isFinite(duration) && duration > 0;
+  resultSeek.disabled = !hasDuration || !seekable.length || Boolean(error);
+  resultSeek.max = hasDuration ? duration : 0;
+  resultSeek.value = hasDuration ? currentTime : 0;
+  resultSeek.style.setProperty('--fill', hasDuration ? `${100 * currentTime / duration}%` : '0%');
+  const position = formatResultTime(currentTime);
+  const length = hasDuration ? formatResultTime(duration) : '—';
+  resultSeek.setAttribute('aria-valuetext', hasDuration ? `${position} из ${length}` : position);
+  resultPosition.textContent = `Позиция ${position}`;
+  resultDuration.textContent = `Длительность ${length}`;
+}
+
+function updateResultPlayback() {
+  resultPlay.disabled = previewResult.readyState < 1 || Boolean(previewResult.error);
+  resultPlay.textContent = previewResult.ended ? 'Повторить' : previewResult.paused ? 'Воспроизвести' : 'Пауза';
+}
+
+function updateResultStatus(event) {
+  if (previewMode !== 'result') return;
+  let status = 'Готовый ролик';
+  if (previewResult.error) status = 'Не удалось открыть ролик';
+  else if (previewResult.readyState < 1) status = 'Загрузка ролика…';
+  else if (event?.type === 'waiting' && !previewResult.paused) status = 'Буферизация…';
+  if (previewStatus.textContent !== status) previewStatus.textContent = status;
+}
+
+function updateResultVolume() {
+  const volume = Math.round(previewResult.volume * 100);
+  const audible = !previewResult.muted && volume > 0;
+  resultMute.setAttribute('aria-pressed', String(audible));
+  resultMute.title = audible ? 'Выключить звук' : 'Включить звук';
+  resultVolume.value = volume;
+  resultVolume.setAttribute('aria-valuetext', `${volume}%`);
+  resultVolume.style.setProperty('--fill', `${volume}%`);
+}
+
+// В оболочке политика iframe может запрещать полноэкранный режим вложенной страницы.
+const fullscreenTarget = document.fullscreenEnabled ? previewPlayer : window.frameElement;
+const fullscreenDocument = fullscreenTarget?.ownerDocument;
+
+function isResultFullscreen() {
+  return Boolean(fullscreenTarget && fullscreenDocument.fullscreenElement === fullscreenTarget);
+}
+
+function updateResultFullscreen() {
+  const active = isResultFullscreen();
+  const label = active ? 'Выйти из полноэкранного режима' : 'На весь экран';
+  previewPlayer.classList.toggle('is-frame-fullscreen', active && fullscreenTarget !== previewPlayer);
+  resultFullscreen.setAttribute('aria-label', label);
+  resultFullscreen.title = label;
+}
+
+for (const event of ['loadstart', 'loadedmetadata', 'waiting', 'playing', 'pause', 'error', 'emptied']) {
+  previewResult.addEventListener(event, updateResultStatus);
+}
+for (const event of ['loadedmetadata', 'play', 'pause', 'ended', 'error', 'emptied']) {
+  previewResult.addEventListener(event, updateResultPlayback);
+}
+for (const event of ['loadedmetadata', 'durationchange', 'progress', 'canplay', 'timeupdate', 'seeked', 'error', 'emptied']) {
+  previewResult.addEventListener(event, updateResultTime);
+}
+resultPlay.addEventListener('click', async () => {
+  if (!previewResult.paused && !previewResult.ended) {
+    previewResult.pause();
+    return;
+  }
+  const source = previewResult.src;
+  try {
+    await previewResult.play();
+  } catch (error) {
+    if (error.name !== 'AbortError' && previewMode === 'result' && previewResult.src === source) {
+      previewStatus.textContent = 'Не удалось начать воспроизведение';
+    }
+  }
+});
+resultSeek.addEventListener('input', () => {
+  previewResult.currentTime = resultSeek.valueAsNumber;
+  updateResultTime();
+});
+let lastResultVolume = 1;
+resultVolume.addEventListener('input', () => {
+  const volume = resultVolume.valueAsNumber / 100;
+  if (volume > 0) lastResultVolume = volume;
+  previewResult.volume = volume;
+  previewResult.muted = volume === 0;
+});
+resultMute.addEventListener('click', () => {
+  if (previewResult.volume === 0) {
+    previewResult.volume = lastResultVolume;
+    previewResult.muted = false;
+  } else {
+    previewResult.muted = !previewResult.muted;
+  }
+});
+previewResult.addEventListener('volumechange', updateResultVolume);
+updateResultVolume();
+
+resultFullscreen.disabled = !fullscreenDocument?.fullscreenEnabled || !fullscreenTarget?.requestFullscreen;
+fullscreenDocument?.addEventListener('fullscreenchange', updateResultFullscreen);
+resultFullscreen.addEventListener('click', async () => {
+  try {
+    if (isResultFullscreen()) await fullscreenDocument.exitFullscreen();
+    else await fullscreenTarget.requestFullscreen();
+    if (previewMode === 'result') resultFullscreen.focus({ preventScroll: true });
+  } catch {
+    if (previewMode === 'result') previewStatus.textContent = 'Полноэкранный режим недоступен';
+  }
+});
+
+mutePreviewBtn.addEventListener('click', () => {
+  previewMuted = !previewMuted;
+  updateMonitor();
+});
+previewVolume.addEventListener('input', updateMonitor);
+
 function log(msg) {
   const line = document.createElement('div');
-  line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  const now = new Date();
+  const timestamp = `${now.toLocaleTimeString('ru-RU', { hour12: false })}.${String(now.getMilliseconds()).padStart(3, '0')}`;
+  line.textContent = `[${timestamp}] ${msg}`;
   logEl.appendChild(line);
   logEl.scrollTop = logEl.scrollHeight;
 }
 
 function updateButtons() {
+  renderWarning.hidden = !state.isRendering;
   const ready = state.sources.length > 0 && state.insert !== null && !state.isRendering;
   document.getElementById('btn-randomize').disabled = !ready;
-  document.getElementById('btn-render').disabled = !ready;
-  document.getElementById('btn-preview').disabled = !(state.overlays.length > 0 && !state.isRendering);
-  downloadAllBtn.disabled = !state.tasks.some((task) => task.blobUrl);
+  document.getElementById('btn-render').disabled = !ready || state.isTesting;
+  document.getElementById('btn-preview').disabled = !state.overlays.length || state.isRendering || state.isTesting;
+  syncTaskDownloads();
+  clearResultsBtn.disabled = state.isRendering;
+  document.querySelectorAll('.dropzone, .file-list input, .controls select, .controls input, #queue-container button, #queue-container select, #queue-container input').forEach((el) => {
+    el.disabled = state.isRendering;
+  });
 } 
+
+const zipStatus = document.getElementById('zip-status');
+const zipEncoder = new TextEncoder();
+const zip32Limit = 0xFFFFFFFF;
+const zip32CountLimit = 0xFFFF;
+let isBuildingZip = false;
+
+function defaultTaskName(taskIndex) {
+  return `часть_${taskIndex + 1}`;
+}
+
+function safeTaskName(task) {
+  let name = (task.outputName ?? '').normalize('NFC')
+    .replace(/[<>:"/\\|?*\p{Cc}\p{Cf}\p{Cs}]/gu, '_')
+    .replace(/^[.\s]+|[.\s]+$/gu, '')
+    .replace(/\.(mp4|webm)$/i, '');
+  // Оставляем место для суффикса и расширения в пределах 255 байт имени файла.
+  const { read } = zipEncoder.encodeInto(name, new Uint8Array(200));
+  name = name.slice(0, read).replace(/[.\s]+$/gu, '') || defaultTaskName(task.id);
+  if (/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]|conin\$|conout\$)$/i.test(name.split('.')[0].trimEnd())) {
+    name = `_${name}`;
+  }
+  return name;
+}
+
+function getTaskDownloads() {
+  const usedNames = new Set();
+  const nextSuffix = new Map();
+  return state.tasks.filter((task) => task.blobUrl).map((task) => {
+    const base = safeTaskName(task);
+    const ext = task.ext === 'mp4' ? 'mp4' : 'webm';
+    const key = `${base}.${ext}`.toLowerCase();
+    let name = `${base}.${ext}`;
+    if (usedNames.has(key)) {
+      let suffix = nextSuffix.get(key) ?? 2;
+      do {
+        name = `${base}_${suffix++}.${ext}`;
+      } while (usedNames.has(name.toLowerCase()));
+      nextSuffix.set(key, suffix);
+    }
+    usedNames.add(name.toLowerCase());
+    const url = task.blobUrl;
+    const blob = task.downloadResult?.url === url ? task.downloadResult.blob : null;
+    return { task, url, blob, name, ext };
+  });
+}
+
+function syncTaskDownloads() {
+  const files = getTaskDownloads();
+  downloadAllBtn.disabled = state.isRendering || isBuildingZip || !files.length;
+  downloadAllBtn.setAttribute('aria-busy', String(isBuildingZip));
+  for (const { task, url, name, ext } of files) {
+    const slot = document.getElementById(`dl-${task.id}`);
+    if (!slot) continue;
+    let link = slot.querySelector('.task-download');
+    if (!link) {
+      link = document.createElement('a');
+      link.className = 'task-download';
+      link.addEventListener('click', (event) => {
+        if (state.isRendering) event.preventDefault();
+      });
+      slot.replaceChildren(link);
+    }
+    link.href = url;
+    link.download = name;
+    link.textContent = `Скачать (${ext.toUpperCase()})`;
+    link.setAttribute('aria-disabled', String(state.isRendering));
+    link.tabIndex = state.isRendering ? -1 : 0;
+  }
+}
+
+// Вызвать с Blob готового видео и индексом строки очереди.
+function setTaskDownloadResult(taskIndex, blob) {
+  const task = state.tasks[taskIndex];
+  const url = URL.createObjectURL(blob);
+  if (task.blobUrl) URL.revokeObjectURL(task.blobUrl);
+  task.downloadResult = { url, blob };
+  task.blobUrl = url;
+  task.ext = /^video\/mp4(?:\s*;|$)/i.test(blob.type) ? 'mp4' : 'webm';
+  task.status = 'Готово!';
+  const status = document.getElementById(`status-${taskIndex}`);
+  status.textContent = task.status;
+  status.className = 'status done';
+  syncTaskDownloads();
+}
 
 function revokeTaskUrls() {
   state.tasks.forEach((task) => {
     if (task.blobUrl) URL.revokeObjectURL(task.blobUrl);
     task.blobUrl = null;
+    task.downloadResult = null;
   });
 }
 
 clearResultsBtn.addEventListener('click', () => {
   revokeTaskUrls();
   state.tasks.forEach((task) => { task.status = 'Ожидает'; task.ext = 'mp4'; });
+  if (!isBuildingZip) zipStatus.textContent = '';
   renderQueueUI();
   updateButtons();
   log('Результаты очищены.');
 });
 
-downloadAllBtn.addEventListener('click', () => {
-  state.tasks.filter((task) => task.blobUrl).forEach((task, index) => {
-    setTimeout(() => {
-      const link = document.createElement('a');
-      link.href = task.blobUrl;
-      link.download = `CTG_Reel_${task.id + 1}.${task.ext}`;
+// Таблица CRC-32 из ZIP-экспорта баннера. Каждый чанк видео читается один раз.
+const zipCrcTable = Uint32Array.from({ length: 256 }, (_, value) => {
+  let crc = value;
+  for (let bit = 0; bit < 8; bit++) {
+    crc = crc & 1 ? 0xEDB88320 ^ (crc >>> 1) : crc >>> 1;
+  }
+  return crc >>> 0;
+});
+
+async function crc32Blob(blob) {
+  let crc = 0xFFFFFFFF;
+  const reader = blob.stream().getReader();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (let i = 0; i < value.length; i++) {
+        crc = zipCrcTable[(crc ^ value[i]) & 255] ^ (crc >>> 8);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+async function buildMontageZip(files, onProgress) {
+  if (files.length >= zip32CountLimit) {
+    throw new Error('ZIP32 вмещает не более 65 534 файлов.');
+  }
+  const entries = files.map(({ name, blob }) => ({ name: zipEncoder.encode(name), blob }));
+  let localSize = 0;
+  let centralSize = 0;
+  for (const { name, blob } of entries) {
+    if (name.length > 0xFFFF) throw new Error('Имя файла слишком длинное для ZIP32.');
+    localSize += 30 + name.length + blob.size;
+    centralSize += 46 + name.length;
+    // Значение 0xFFFFFFFF зарезервировано под ZIP64. Проверяем объём до чтения видео.
+    if (localSize + centralSize + 22 >= zip32Limit) {
+      throw new Error('Архив превышает лимит ZIP32 (4 ГиБ). Скачайте ролики по отдельности.');
+    }
+  }
+
+  // Как в баннере, используем метод Store и флаг UTF-8 в обоих заголовках.
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (const [index, { name, blob }] of entries.entries()) {
+    onProgress?.(index + 1, entries.length);
+    const crc = await crc32Blob(blob);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true);
+    local.setUint16(12, 0x21, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, blob.size, true);
+    local.setUint32(22, blob.size, true);
+    local.setUint16(26, name.length, true);
+    parts.push(local.buffer, name, blob);
+
+    const header = new DataView(new ArrayBuffer(46));
+    header.setUint32(0, 0x02014b50, true);
+    header.setUint16(4, 20, true);
+    header.setUint16(6, 20, true);
+    header.setUint16(8, 0x0800, true);
+    header.setUint16(14, 0x21, true);
+    header.setUint32(16, crc, true);
+    header.setUint32(20, blob.size, true);
+    header.setUint32(24, blob.size, true);
+    header.setUint16(28, name.length, true);
+    header.setUint32(42, offset, true);
+    central.push(header.buffer, name);
+    offset += 30 + name.length + blob.size;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+
+downloadAllBtn.addEventListener('click', async () => {
+  if (state.isRendering || isBuildingZip) return;
+  const files = getTaskDownloads();
+  if (!files.length) return;
+
+  isBuildingZip = true;
+  syncTaskDownloads();
+  zipStatus.textContent = 'Подготовка ZIP…';
+  try {
+    for (const file of files) {
+      if (file.blob) continue;
+      // Поддержка результатов, для которых рендерер передал только Blob URL.
+      try {
+        const response = await fetch(file.url);
+        if (!response.ok) throw new Error();
+        file.blob = await response.blob();
+      } catch {
+        throw new Error(`Не удалось прочитать «${file.name}». Результат мог измениться во время подготовки.`);
+      }
+    }
+    const zip = await buildMontageZip(files, (index, total) => {
+      zipStatus.textContent = `Сборка ZIP · ${index} из ${total}`;
+    });
+    const url = URL.createObjectURL(zip);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'CTG_Reels.zip';
+    try {
       link.click();
-    }, index * 240);
+      zipStatus.textContent = 'Скачивание ZIP началось.';
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    }
+  } catch (error) {
+    zipStatus.textContent = error.message || 'Не удалось собрать ZIP.';
+  } finally {
+    isBuildingZip = false;
+    syncTaskDownloads();
+  }
+});
+
+function renderFileList(kind, list) {
+  list.replaceChildren(...state[kind].map((file) => {
+    const isInsert = kind === 'inserts';
+    const row = document.createElement(isInsert ? 'label' : 'div');
+    row.className = 'file-row';
+    if (isInsert) {
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'active-insert';
+      radio.checked = state.insert === file;
+      radio.addEventListener('change', () => {
+        state.insert = file;
+        revokeTaskUrls();
+        state.tasks.forEach((task) => { task.status = 'Ожидает'; });
+        renderQueueUI();
+        updateButtons();
+      });
+      row.append(radio);
+    }
+    const name = document.createElement('span');
+    name.className = 'file-name';
+    name.textContent = name.title = file.name;
+    row.append(name);
+    return row;
+  }));
+}
+
+function setupUpload(kind, id, caption) {
+  const input = document.getElementById(`inp-${id}`);
+  const dropzone = document.querySelector(`[data-input="${input.id}"]`);
+  const list = document.getElementById(`list-${id}`);
+  const accept = input.accept.split(',').map((type) => type.replace('*', ''));
+  function addFiles(files) {
+    if (state.isRendering || !files.length) return;
+    const previousCount = state[kind].length;
+    for (const file of files) {
+      if (file.type && !accept.some((type) => file.type.startsWith(type))) continue;
+      state[kind].push(file);
+    }
+    const added = state[kind].length - previousCount;
+    if (!added) {
+      log('Подходящие файлы не найдены.');
+      return;
+    }
+    if (kind === 'inserts') state.insert ??= state.inserts[0];
+    renderFileList(kind, list);
+    log(`${caption}: добавлено ${added}, всего ${state[kind].length}.`);
+    if (kind !== 'inserts') buildPlan({ keepExisting: true, extendOverlays: kind === 'overlays' });
+    updateButtons();
+  }
+  dropzone.addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    addFiles(input.files);
+    input.value = '';
   });
-});
+  dropzone.addEventListener('dragover', (event) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = state.isRendering ? 'none' : 'copy';
+    dropzone.classList.toggle('is-dragging', !state.isRendering);
+  });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragging'));
+  dropzone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    dropzone.classList.remove('is-dragging');
+    addFiles(event.dataTransfer.files);
+  });
+}
 
-document.getElementById('inp-sources').addEventListener('change', (e) => {
-  state.sources = Array.from(e.target.files);
-  document.getElementById('list-sources').innerHTML = state.sources.map(f => `<div>🎬 ${f.name}</div>`).join('');
-  log(`Загружено исходных видео: ${state.sources.length}`);
-  buildPlan();
-  updateButtons();
-});
+setupUpload('sources', 'sources', 'Исходные видео');
+setupUpload('inserts', 'insert', 'Варианты вставки');
+setupUpload('overlays', 'overlays', 'Плашки');
 
-document.getElementById('inp-insert').addEventListener('change', (e) => {
-  state.insert = e.target.files[0] || null;
-  document.getElementById('list-insert').innerHTML = state.insert ? `<div>⚡ ${state.insert.name}</div>` : 'Файл не выбран';
-  if (state.insert) log(`Загружена 5-сек вставка: ${state.insert.name}`);
-  buildPlan();
-  updateButtons();
+const keyModeInput = document.getElementById('key-mode');
+keyModeInput.addEventListener('change', () => {
+  document.getElementById('key-tol-group').hidden = !['green', 'checker'].includes(keyModeInput.value);
 });
-
-document.getElementById('inp-overlays').addEventListener('change', (e) => {
-  state.overlays = Array.from(e.target.files);
-  document.getElementById('list-overlays').innerHTML = state.overlays.map(f => `<div>🏷️ ${f.name}</div>`).join('');
-  log(`Загружено плашек: ${state.overlays.length}`);
-  buildPlan();
-  updateButtons();
-});
-
 document.getElementById('ov-count-mode').addEventListener('change', buildPlan);
 document.getElementById('min-ins').addEventListener('change', buildPlan);
 document.getElementById('max-ins').addEventListener('change', buildPlan);
@@ -328,17 +935,26 @@ function resolveOverlayCount(totalAvailable) {
   return Math.min(totalAvailable, 2);
 }
 
-function buildPlan() {
-  if (!state.sources.length) return;
+function buildPlan({ keepExisting = false, extendOverlays = false } = {}) {
+  if (!state.sources.length || state.isRendering) return;
+  if (!keepExisting) revokeTaskUrls();
   const rawMin = parseInt(document.getElementById('min-ins').value, 10) || 15;
   const rawMax = parseInt(document.getElementById('max-ins').value, 10) || 25;
   const minIns = Math.min(rawMin, rawMax);
   const maxIns = Math.max(rawMin, rawMax);
 
   state.tasks = state.sources.map((srcFile, idx) => {
-    const insertAt = randInt(minIns, maxIns);
-    const count = resolveOverlayCount(state.overlays.length);
-    const indices = state.overlays.map((_, i) => i).sort(() => 0.5 - Math.random()).slice(0, count);
+    const previous = state.tasks[idx];
+    const existing = keepExisting ? previous : null;
+    if (existing && !extendOverlays) return existing;
+    const insertAt = existing?.insertAt ?? randInt(minIns, maxIns);
+    const slots = existing?.overlays ?? [];
+    const count = Math.max(0, resolveOverlayCount(state.overlays.length) - slots.length);
+    const indices = state.overlays.map((_, i) => i)
+      .filter((i) => !slots.some((slot) => slot.ovIdx === i))
+      .sort(() => 0.5 - Math.random()).slice(0, count);
+    if (existing && !indices.length) return existing;
+    if (existing?.blobUrl) URL.revokeObjectURL(existing.blobUrl);
 
     const candidateSlots = [
       randInt(3, Math.max(4, insertAt - 6)),
@@ -349,15 +965,16 @@ function buildPlan() {
 
     const chosenOverlays = indices.map((ovIdx, i) => ({
       ovIdx: ovIdx,
-      start: candidateSlots[i % candidateSlots.length],
+      start: candidateSlots[(slots.length + i) % candidateSlots.length],
       duration: 5
     }));
 
     return {
       id: idx,
       source: srcFile,
+      outputName: previous?.outputName ?? defaultTaskName(idx),
       insertAt,
-      overlays: chosenOverlays,
+      overlays: [...slots, ...chosenOverlays],
       status: 'Ожидает',
       blobUrl: null,
       ext: 'mp4'
@@ -409,14 +1026,11 @@ function renderQueueUI() {
     div.className = 'queue-item';
 
     const ovHtml = t.overlays.map((o, sIdx) => {
-      const options = state.overlays.map((f, fIdx) =>
-        `<option value="${fIdx}" ${fIdx === o.ovIdx ? 'selected' : ''}>${f.name}</option>`
-      ).join('');
       return `
         <span class="slot-pill">
-          <select onchange="updateTaskOverlayFile(${idx}, ${sIdx}, this.value)" title="Выбрать плашку">${options}</select>
+          <select onchange="updateTaskOverlayFile(${idx}, ${sIdx}, this.value)" aria-label="Выбрать плашку"></select>
           <span>на</span>
-          <input type="number" value="${o.start}" min="0" max="120" onchange="updateTaskOverlayStart(${idx}, ${sIdx}, this.value)" title="Секунда появления (по шкале исходного видео)">
+          <input type="number" value="${o.start}" min="0" max="120" onchange="updateTaskOverlayStart(${idx}, ${sIdx}, this.value)" aria-label="Секунда появления плашки">
           <span>с</span>
           <button class="icon-btn" onclick="removeTaskOverlay(${idx}, ${sIdx})" title="Удалить плашку">✕</button>
         </span>
@@ -430,12 +1044,13 @@ function renderQueueUI() {
     div.innerHTML = `
       <div class="q-info">
         <div class="q-title">
-          <span>#${idx + 1}: ${t.source.name}</span>
+          <span></span>
         </div>
+        <label class="task-name">Имя готового файла<input type="text" aria-label="Имя файла для ролика ${idx + 1}"></label>
         <div class="q-meta">
           <span class="slot-pill ins">
             <span>⚡ Вставка на</span>
-            <input type="number" value="${t.insertAt}" min="1" max="120" onchange="updateTaskInsert(${idx}, this.value)">
+            <input type="number" value="${t.insertAt}" min="1" max="120" onchange="updateTaskInsert(${idx}, this.value)" aria-label="Секунда начала вставки">
             <span>сек</span>
           </span>
           ${ovHtml}
@@ -443,12 +1058,24 @@ function renderQueueUI() {
         </div>
       </div>
       <div class="status ${t.blobUrl ? 'done' : ''}" id="status-${idx}">${t.status}</div>
-      <div id="dl-${idx}">
-        ${t.blobUrl ? `<a href="${t.blobUrl}" download="CTG_Reel_${idx + 1}.${t.ext}"><button class="small">Скачать (${t.ext.toUpperCase()})</button></a>` : ''}
-      </div>
+      <div id="dl-${idx}"></div>
     `;
+    div.querySelector('.q-title > span').textContent = `#${idx + 1}: ${t.source.name}`;
+    const nameInput = div.querySelector('.task-name input');
+    nameInput.placeholder = defaultTaskName(idx);
+    nameInput.value = t.outputName ?? nameInput.placeholder;
+    nameInput.addEventListener('input', () => {
+      t.outputName = nameInput.value;
+      syncTaskDownloads();
+    });
+    div.querySelectorAll('.slot-pill select').forEach((select, slotIndex) => {
+      state.overlays.forEach((file, index) => select.add(new Option(file.name, index)));
+      select.value = t.overlays[slotIndex].ovIdx;
+    });
     container.appendChild(div);
   });
+  updateButtons();
+  if (previewMode === 'result') showResult();
 }
 
 const W = 1080;
@@ -652,54 +1279,409 @@ function drawOverlayWithKey(ctx, mediaEl, mode, tolerance) {
   }
 }
 
+function releaseMedia({ el, isImg, url }) {
+  el.onerror = null;
+  el.removeAttribute('src');
+  if (!isImg) {
+    el.pause();
+    el.load();
+  }
+  URL.revokeObjectURL(url);
+}
+
+async function patchWebMDuration(blob, durationMs) {
+  if (blob.type.split(';', 1)[0] !== 'video/webm' || !Number.isFinite(durationMs) || durationMs <= 0) return blob;
+
+  const header = new Uint8Array(await blob.slice(0, 64 * 1024).arrayBuffer());
+  // В ID старший бит входит в значение, а в поле размера задаёт ширину.
+  function readVint(start, limit, maxWidth, isSize) {
+    let mask = 0x80;
+    let width = 1;
+    while (mask && !(header[start] & mask)) {
+      mask >>= 1;
+      width++;
+    }
+    if (width > maxWidth || start + width > limit) return null;
+    let value = isSize ? header[start] & (mask - 1) : header[start];
+    let unknown = isSize && value === mask - 1;
+    for (let i = 1; i < width; i++) {
+      const byte = header[start + i];
+      value = value * 256 + byte;
+      unknown = unknown && byte === 0xff;
+    }
+    return unknown || Number.isSafeInteger(value) ? { value, width, unknown } : null;
+  }
+
+  function readElement(start, limit) {
+    const headerEnd = Math.min(limit, header.length);
+    const id = readVint(start, headerEnd, 4, false);
+    if (!id) return null;
+    const size = readVint(start + id.width, headerEnd, 8, true);
+    if (!size) return null;
+    const data = start + id.width + size.width;
+    if (!size.unknown && size.value > limit - data) return null;
+    return { id: id.value, start, data, end: size.unknown ? limit : data + size.value, size };
+  }
+
+  function writeSize(bytes, offset, width, value) {
+    for (let i = offset + width - 1; i >= offset; i--) {
+      bytes[i] = value % 256;
+      value = Math.floor(value / 256);
+    }
+    bytes[offset] |= 1 << (8 - width);
+  }
+
+  const ebml = readElement(0, blob.size);
+  if (ebml?.id !== 0x1a45dfa3 || ebml.size.unknown) return blob;
+  const segment = readElement(ebml.end, blob.size);
+  if (segment?.id !== 0x18538067) return blob;
+  let info = readElement(segment.data, segment.end);
+  while (info && info.id !== 0x1549a966) {
+    if (info.size.unknown || info.id === 0x1f43b675 || info.id === 0xbf) return blob;
+    info = readElement(info.end, segment.end);
+  }
+  if (!info || info.size.unknown || info.end > header.length) return blob;
+
+  let timestampScale = 1_000_000; // Наносекунд на тик по умолчанию.
+  let padding;
+  for (let offset = info.data; offset < info.end;) {
+    const element = readElement(offset, info.end);
+    if (!element || element.size.unknown || element.id === 0x4489 || element.id === 0xbf) return blob;
+    if (element.id === 0x2ad7b1) {
+      if (element.size.value < 1 || element.size.value > 8) return blob;
+      timestampScale = 0;
+      for (let i = element.data; i < element.end; i++) timestampScale = timestampScale * 256 + header[i];
+      if (!Number.isSafeInteger(timestampScale) || timestampScale <= 0) return blob;
+    }
+    if (element.id === 0xec && element.end - offset >= 11) padding ??= element;
+    offset = element.end;
+  }
+
+  const spare = padding ? padding.end - padding.start - 11 : 0;
+  const durationSizeWidth = spare === 1 ? 2 : 1;
+  const duration = new Uint8Array(2 + durationSizeWidth + 8);
+  duration.set([0x44, 0x89]);
+  writeSize(duration, 2, durationSizeWidth, 8);
+  new DataView(duration.buffer).setFloat64(2 + durationSizeWidth, durationMs * 1_000_000 / timestampScale);
+  if (padding) {
+    const replacement = new Uint8Array(padding.end - padding.start);
+    replacement.set(duration);
+    if (spare >= 2) {
+      const width = spare <= 128 ? 1 : spare <= 16_385 ? 2 : 3;
+      replacement[duration.length] = 0xec;
+      writeSize(replacement, duration.length + 1, width, spare - 1 - width);
+    }
+    return new Blob([blob.slice(0, padding.start), replacement, blob.slice(padding.end)], { type: blob.type });
+  }
+
+  // У потоковой записи Chrome заголовок начинается с Info, Tracks, Cluster без индекса.
+  const tracks = readElement(info.end, segment.end);
+  if (!segment.size.unknown || info.start !== segment.data || tracks?.id !== 0x1654ae6b || tracks.size.unknown) return blob;
+  const cluster = readElement(tracks.end, segment.end);
+  if (cluster?.id !== 0x1f43b675 || !cluster.size.unknown) return blob;
+  const infoSize = info.size.value + duration.length;
+  let width = info.size.width;
+  while (infoSize >= 2 ** (7 * width) - 1) width++;
+  const size = new Uint8Array(width);
+  writeSize(size, 0, width, infoSize);
+  return new Blob([
+    blob.slice(0, info.data - info.size.width), size, blob.slice(info.data, info.end), duration, blob.slice(info.end)
+  ], { type: blob.type });
+}
+
+// durationMs — замер времени записи вызывающей стороной. Шкалы MP4 восстанавливаются по сэмплам.
+async function patchMP4Duration(blob, stats = {}) {
+  function requireMP4(condition) {
+    if (!condition) throw new RangeError('Неподдерживаемая структура MP4');
+  }
+
+  function readBox(view, start, limit) {
+    requireMP4(limit - start >= 8);
+    const size32 = view.getUint32(start);
+    const type = String.fromCharCode(...new Uint8Array(view.buffer, view.byteOffset + start + 4, 4));
+    const headerSize = (size32 === 1 ? 16 : 8) + (type === 'uuid' ? 16 : 0);
+    requireMP4(limit - start >= headerSize);
+    const size = size32 === 1 ? view.getBigUint64(start + 8) : BigInt(size32 || limit - start);
+    requireMP4(size >= BigInt(headerSize) && size <= BigInt(limit - start));
+    return { type, start: start + headerSize, end: start + Number(size) };
+  }
+
+  function children(view, start, end) {
+    const boxes = [];
+    while (start < end) {
+      const box = readBox(view, start, end);
+      boxes.push(box);
+      start = box.end;
+    }
+    return boxes;
+  }
+
+  function child(boxes, type, required = true) {
+    const matches = boxes.filter((box) => box.type === type);
+    requireMP4(matches.length <= 1 && (!required || matches.length === 1));
+    return matches[0];
+  }
+
+  function fullBox(view, box, minSize, maxVersion = 1) {
+    requireMP4(box.end - box.start >= minSize);
+    const version = view.getUint8(box.start);
+    requireMP4(version <= maxVersion);
+    return version;
+  }
+
+  function readDurationField(view, box, offset) {
+    const wide = fullBox(view, box, 4) === 1;
+    const at = box.start + offset + (wide && box.type !== 'mehd' ? 8 : 0);
+    requireMP4(at + (wide ? 8 : 4) <= box.end);
+    return { at, wide };
+  }
+
+  function readScale(view, field) {
+    const scale = view.getUint32(field.at - 4);
+    requireMP4(scale > 0);
+    return BigInt(scale);
+  }
+
+  function writeDuration(view, { at, wide }, ticks) {
+    // Все единицы означают неизвестную длительность. При переполнении ширину поля не меняем.
+    requireMP4(ticks < (wide ? 0xffffffffffffffffn : 0xffffffffn));
+    if (wide) view.setBigUint64(at, ticks);
+    else view.setUint32(at, Number(ticks));
+  }
+
+  function readTrackFragment(view, traf, tracks) {
+    const boxes = children(view, traf.start, traf.end);
+    const tfhd = child(boxes, 'tfhd');
+    fullBox(view, tfhd, 8, 0);
+    const flags = view.getUint32(tfhd.start);
+    requireMP4((flags & ~0x03003b) === 0);
+    const track = tracks.get(view.getUint32(tfhd.start + 4));
+    requireMP4(track);
+    // Смещение базы занимает 8 байт, остальные необязательные поля tfhd — по 4.
+    let at = tfhd.start + 8 + (flags & 1 ? 8 : 0) + (flags & 2 ? 4 : 0);
+    const durationAt = at;
+    at += (flags & 8 ? 4 : 0) + (flags & 16 ? 4 : 0) + (flags & 32 ? 4 : 0);
+    requireMP4(at === tfhd.end);
+    const defaultDuration = flags & 8 ? view.getUint32(durationAt) : track.defaultDuration;
+
+    let decode = track.nextDecode;
+    const tfdt = child(boxes, 'tfdt', false);
+    if (tfdt) {
+      const wide = fullBox(view, tfdt, 8) === 1;
+      requireMP4(tfdt.end - tfdt.start === (wide ? 12 : 8));
+      decode = wide ? view.getBigUint64(tfdt.start + 4) : BigInt(view.getUint32(tfdt.start + 4));
+    }
+
+    for (const run of boxes.filter((box) => box.type === 'trun')) {
+      const version = fullBox(view, run, 8);
+      const runFlags = view.getUint32(run.start) & 0xffffff;
+      requireMP4((runFlags & ~0xf05) === 0);
+      const count = view.getUint32(run.start + 4);
+      const hasDuration = Boolean(runFlags & 0x100);
+      const hasCompositionOffset = Boolean(runFlags & 0x800);
+      const middle = (runFlags & 0x200 ? 4 : 0) + (runFlags & 0x400 ? 4 : 0);
+      const stride = (hasDuration ? 4 : 0) + middle + (hasCompositionOffset ? 4 : 0);
+      // data_offset и first_sample_flags стоят перед таблицей сэмплов.
+      let sample = run.start + 8 + (runFlags & 1 ? 4 : 0) + (runFlags & 4 ? 4 : 0);
+      requireMP4(sample + count * stride === run.end);
+      if (!count) continue;
+      track.sampleCount += count;
+      requireMP4(!(flags & 0x010000) && (hasDuration || defaultDuration > 0));
+      if (!hasDuration && !hasCompositionOffset) {
+        decode += BigInt(count) * BigInt(defaultDuration);
+        if (decode > track.presentationEnd) track.presentationEnd = decode;
+      } else {
+        for (let i = 0; i < count; i++, sample += stride) {
+          const duration = hasDuration ? view.getUint32(sample) : defaultDuration;
+          const offsetAt = sample + (hasDuration ? 4 : 0) + middle;
+          const offset = hasCompositionOffset
+            ? (version === 1 ? view.getInt32(offsetAt) : view.getUint32(offsetAt)) : 0;
+          decode += BigInt(duration);
+          const presentationEnd = decode + BigInt(offset);
+          if (presentationEnd > track.presentationEnd) track.presentationEnd = presentationEnd;
+        }
+      }
+      if (decode > track.decodeEnd) track.decodeEnd = decode;
+    }
+    track.nextDecode = decode;
+  }
+
+  try {
+    let movie;
+    let movieOffset;
+    let movieDurationField;
+    let fragmentDurationField;
+    let movieScale;
+    let hasMediaData = false;
+    const tracks = new Map();
+
+    // Читаем заголовки верхнего уровня и содержимое moov/moof. mdat остаётся срезом Blob.
+    for (let offset = 0; offset < blob.size;) {
+      const header = new DataView(await blob.slice(offset, offset + 8).arrayBuffer());
+      requireMP4(header.byteLength === 8);
+      const box = readBox(header.getUint32(0) === 1
+        ? new DataView(await blob.slice(offset, offset + 16).arrayBuffer()) : header, 0, blob.size - offset);
+      const end = offset + box.end;
+      if (box.type === 'mdat' && box.end > box.start) hasMediaData = true;
+      if (box.type === 'moov' || box.type === 'moof') {
+        const view = new DataView(await blob.slice(offset + box.start, end).arrayBuffer());
+        const boxes = children(view, 0, view.byteLength);
+        if (box.type === 'moov') {
+          requireMP4(!movie);
+          movie = view;
+          movieOffset = offset + box.start;
+          movieDurationField = readDurationField(view, child(boxes, 'mvhd'), 16);
+          movieScale = readScale(view, movieDurationField);
+          const mvex = child(boxes, 'mvex');
+          const extensions = children(view, mvex.start, mvex.end);
+          const mehd = child(extensions, 'mehd', false);
+          if (mehd) fragmentDurationField = readDurationField(view, mehd, 4);
+          for (const trak of boxes.filter((item) => item.type === 'trak')) {
+            const trackBoxes = children(view, trak.start, trak.end);
+            // Таблицы с начальным нефрагментированным медиа и списки правок требуют отдельного расчёта.
+            requireMP4(!child(trackBoxes, 'edts', false));
+            const tkhd = child(trackBoxes, 'tkhd');
+            const trackField = readDurationField(view, tkhd, 20);
+            const id = view.getUint32(trackField.at - 8);
+            requireMP4(id > 0 && !tracks.has(id));
+            const mdia = child(trackBoxes, 'mdia');
+            const mediaBoxes = children(view, mdia.start, mdia.end);
+            const mediaField = readDurationField(view, child(mediaBoxes, 'mdhd'), 16);
+            const minf = child(mediaBoxes, 'minf');
+            const stbl = child(children(view, minf.start, minf.end), 'stbl');
+            const sampleBoxes = children(view, stbl.start, stbl.end);
+            const sizes = child(sampleBoxes, 'stsz', false) ?? child(sampleBoxes, 'stz2');
+            fullBox(view, sizes, 12, 0);
+            requireMP4(view.getUint32(sizes.start + 8) === 0);
+            tracks.set(id, {
+              trackField, mediaField, scale: readScale(view, mediaField),
+              video: String.fromCharCode(view.getUint8(child(mediaBoxes, 'hdlr').start + 8)) === 'v',
+              sampleCount: 0, nextDecode: 0n, decodeEnd: 0n, presentationEnd: 0n
+            });
+          }
+          for (const trex of extensions.filter((item) => item.type === 'trex')) {
+            fullBox(view, trex, 24, 0);
+            const track = tracks.get(view.getUint32(trex.start + 4));
+            requireMP4(track && track.defaultDuration === undefined);
+            track.defaultDuration = view.getUint32(trex.start + 12);
+          }
+        } else {
+          requireMP4(movie);
+          for (const traf of boxes.filter((item) => item.type === 'traf')) readTrackFragment(view, traf, tracks);
+        }
+      }
+      offset = end;
+    }
+
+    if (!hasMediaData) return blob;
+    let longest = 0n;
+    for (const track of tracks.values()) {
+      // mdhd использует шкалу дорожки, tkhd и mvhd — шкалу фильма. Округляем вверх до целого тика.
+      const ticks = (track.presentationEnd * movieScale + track.scale - 1n) / track.scale;
+      writeDuration(movie, track.mediaField, track.decodeEnd);
+      writeDuration(movie, track.trackField, ticks);
+      if (ticks > longest) longest = ticks;
+    }
+    if (!longest) return blob;
+    writeDuration(movie, movieDurationField, longest);
+    if (fragmentDurationField) writeDuration(movie, fragmentDurationField, longest);
+    stats.duration = Number(longest) / Number(movieScale);
+    stats.frames = [...tracks.values()].find((track) => track.video)?.sampleCount;
+    return new Blob([blob.slice(0, movieOffset), movie, blob.slice(movieOffset + movie.byteLength)], { type: blob.type });
+  } catch (error) {
+    if (error instanceof RangeError) return blob;
+    throw error;
+  }
+}
+
+function describeMediaError(file, element, action) {
+  const error = element.error;
+  const code = error ? ['MEDIA_ERR_ABORTED', 'MEDIA_ERR_NETWORK', 'MEDIA_ERR_DECODE', 'MEDIA_ERR_SRC_NOT_SUPPORTED'][error.code - 1] : '';
+  const position = Number.isFinite(element.currentTime) ? ` на ${element.currentTime.toFixed(2)} с` : '';
+  return new Error(`${action} «${file.name}»${position} (${file.type || 'тип неизвестен'}, ${file.size} Б)${code ? `, ${code} (${error.code})` : ''}${error?.message ? ` — ${error.message}` : ''}`);
+}
+
+function waitForVisibleMontage() {
+  if (!document.hidden) return Promise.resolve();
+  log('Сборка ждёт возвращения на вкладку монтажа.');
+  previewStatus.textContent = 'Откройте вкладку для продолжения сборки';
+  return new Promise((resolve) => {
+    function onVisibility() {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', onVisibility);
+      resolve();
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+  });
+}
+
 function loadMediaElement(file) {
   return new Promise((resolve, reject) => {
     const isImg = file.type.startsWith('image/');
-    if (isImg) {
-      const img = new Image();
-      img.src = URL.createObjectURL(file);
-      img.onload = () => resolve({ el: img, isImg: true });
-      img.onerror = reject;
-    } else {
-      const v = document.createElement('video');
-      v.src = URL.createObjectURL(file);
-      v.crossOrigin = 'anonymous';
-      v.playsInline = true;
-      v.onloadedmetadata = () => resolve({ el: v, isImg: false });
-      v.onerror = reject;
-    }
+    const el = isImg ? new Image() : document.createElement('video');
+    const url = URL.createObjectURL(file);
+    const media = { el, isImg, url };
+    const readyEvent = isImg ? 'onload' : 'onloadeddata';
+    const fail = (action) => {
+      clearTimeout(timer);
+      const error = describeMediaError(file, el, action);
+      el[readyEvent] = null;
+      releaseMedia(media);
+      reject(error);
+    };
+    const timer = setTimeout(() => fail('Не дождались открытия файла'), 20000);
+    el[readyEvent] = () => {
+      clearTimeout(timer);
+      el[readyEvent] = el.onerror = null;
+      resolve(media);
+    };
+    el.onerror = () => fail('Не удалось открыть файл');
+    if (!isImg) el.playsInline = true;
+    el.src = url;
   });
 }
 
 document.getElementById('btn-preview').addEventListener('click', async () => {
   if (!state.overlays.length) return;
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
+  showPreview('frame', 'Тест плашек');
+  const ctx = canvasContext;
   const keyMode = document.getElementById('key-mode').value;
   const tolerance = parseInt(document.getElementById('key-tol').value, 10) || 42;
 
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(0, 0, W, H);
 
-  if (state.sources.length > 0) {
-    const m = await loadMediaElement(state.sources[0]);
-    m.el.currentTime = 2;
-    await new Promise(r => { m.el.onseeked = r; });
-    ctx.drawImage(m.el, 0, 0, W, H);
-  }
-
-  for (const ovFile of state.overlays) {
-    const ov = await loadMediaElement(ovFile);
-    if (!ov.isImg) {
-      ov.el.currentTime = Math.min(2, ov.el.duration / 2 || 1);
-      await new Promise(r => { ov.el.onseeked = r; });
+  state.isTesting = true;
+  updateButtons();
+  try {
+    const source = state.sources[0];
+    const files = [...state.sources.slice(0, 1), ...state.overlays];
+    for (const file of files) {
+      const media = await loadMediaElement(file);
+      try {
+        if (!media.isImg && media.el.duration > 0) {
+          await new Promise((resolve, reject) => {
+            media.el.onseeked = resolve;
+            media.el.onerror = () => reject(new Error(`Не удалось прочитать кадр ${file.name}`));
+            media.el.currentTime = Math.min(2, media.el.duration / 2);
+          });
+        }
+        if (file === source) ctx.drawImage(media.el, 0, 0, W, H);
+        else drawOverlayWithKey(ctx, media.el, keyMode, tolerance);
+      } finally {
+        releaseMedia(media);
+      }
     }
-    drawOverlayWithKey(ctx, ov.el, keyMode, tolerance);
+    log('Предпросмотр всех загруженных плашек выполнен.');
+  } catch (err) {
+    log(`Ошибка предпросмотра: ${err.message}`);
+  } finally {
+    state.isTesting = false;
+    updateButtons();
   }
-  log('🔍 Предпросмотр всех загруженных плашек выполнен.');
 });
 
-function handleOverlays(ctx, currentTime, ovItems, keyMode, tolerance) {
+function handleOverlays(ctx, currentTime, ovItems, keyMode, tolerance, playMedia) {
   for (const o of ovItems) {
     const isVisible = currentTime >= o.start && currentTime <= (o.start + o.duration);
 
@@ -707,7 +1689,7 @@ function handleOverlays(ctx, currentTime, ovItems, keyMode, tolerance) {
       if (!o.isImg && !o.active) {
         o.active = true;
         o.el.currentTime = 0;
-        o.el.play().catch(() => {});
+        playMedia(o.el);
       }
       if (!o.isImg && o.el.ended) {
         continue;
@@ -725,140 +1707,277 @@ function handleOverlays(ctx, currentTime, ovItems, keyMode, tolerance) {
 document.getElementById('btn-render').addEventListener('click', async () => {
   state.isRendering = true;
   updateButtons();
+  previewMuted = true;
+  previewResult.muted = true;
+  updateMonitor();
+  showPreview('live', 'Подготовка сборки');
 
-  const keyMode = document.getElementById('key-mode').value;
+  const keyMode = keyModeInput.value;
   const tolerance = parseInt(document.getElementById('key-tol').value, 10) || 42;
-  const canvas = document.getElementById('canvas');
-  const ctx = canvas.getContext('2d');
+  const recordingCanvas = document.createElement('canvas');
+  recordingCanvas.width = W;
+  recordingCanvas.height = H;
+  const ctx = recordingCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
+  let audioCtx;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    await audioCtx.resume();
+    const gain = audioCtx.createGain();
+    gain.connect(audioCtx.destination);
+    monitorGain = gain;
+    updateMonitor();
+  } catch (err) {
+    if (audioCtx) void audioCtx.close();
+    state.isRendering = false;
+    updateButtons();
+    showPreview('idle', 'Не удалось запустить сборку');
+    log(`Не удалось запустить аудио: ${err.message}`);
+    return;
+  }
 
   for (let i = 0; i < state.tasks.length; i++) {
     const task = state.tasks[i];
+    await waitForVisibleMontage();
     const stEl = document.getElementById(`status-${i}`);
     stEl.textContent = 'Сборка...';
     stEl.className = 'status proc';
-    log(`▶ Начинаю сборку #${i + 1}: ${task.source.name} (вставка на ${task.insertAt}с, плашек: ${task.overlays.length})`);
+    previewStatus.textContent = `Сборка видео ${i + 1} из ${state.tasks.length}`;
+    log(`Начинаю сборку №${i + 1} — ${task.source.name}`);
+    log(`Вставка «${state.insert.name}» запланирована на ${task.insertAt} с.`);
+    task.overlays.forEach((overlay) => {
+      const file = state.overlays[overlay.ovIdx];
+      if (file) log(`Плашка «${file.name}» — ${overlay.start} с по шкале исходника.`);
+    });
 
+    const media = [];
+    let combinedStream;
+    let recorder;
+    let frameWriter;
+    let mainSrcNode;
+    let insSrcNode;
+    let onVisibility;
+    let frameTimer;
+    let stopped;
+    let interrupted = false;
+    let stage = 'открытие исходника';
+    let activePhase = 'до вставки';
+    let frames = 0;
+    let recordingStart;
+    let previousFrameAt;
+    let largestGap = 0;
     try {
       const mainMedia = await loadMediaElement(task.source);
+      media.push(mainMedia);
+      stage = 'открытие вставки';
       const insMedia = await loadMediaElement(state.insert);
+      media.push(insMedia);
       const mainVid = mainMedia.el;
       const insVid = insMedia.el;
 
+      stage = 'открытие плашек';
       const ovItems = [];
       for (const o of task.overlays) {
         const fileObj = state.overlays[o.ovIdx];
         if (!fileObj) continue;
         const m = await loadMediaElement(fileObj);
+        media.push(m);
         if (!m.isImg) {
           m.el.muted = true;
           m.el.loop = false;
         }
         ovItems.push({ ...o, el: m.el, isImg: m.isImg, active: false });
       }
+      if (document.hidden) {
+        await waitForVisibleMontage();
+        previewStatus.textContent = `Сборка видео ${i + 1} из ${state.tasks.length}`;
+      }
 
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      stage = 'настройка записи';
       const dest = audioCtx.createMediaStreamDestination();
 
-      const mainSrcNode = audioCtx.createMediaElementSource(mainVid);
+      mainSrcNode = audioCtx.createMediaElementSource(mainVid);
       mainSrcNode.connect(dest);
-      mainSrcNode.connect(audioCtx.destination);
+      mainSrcNode.connect(monitorGain);
 
-      const insSrcNode = audioCtx.createMediaElementSource(insVid);
+      insSrcNode = audioCtx.createMediaElementSource(insVid);
       insSrcNode.connect(dest);
-      insSrcNode.connect(audioCtx.destination);
+      insSrcNode.connect(monitorGain);
 
-      const canvasStream = canvas.captureStream(30);
-      const combinedStream = new MediaStream([
-        ...canvasStream.getVideoTracks(),
+      const canWriteFrames = typeof MediaStreamTrackGenerator === 'function' && typeof VideoFrame === 'function';
+      const videoTrack = canWriteFrames
+        ? new MediaStreamTrackGenerator({ kind: 'video' })
+        : recordingCanvas.captureStream(30).getVideoTracks()[0];
+      frameWriter = canWriteFrames ? videoTrack.writable.getWriter() : null;
+      combinedStream = new MediaStream([
+        videoTrack,
         ...dest.stream.getAudioTracks()
       ]);
 
       const chunks = [];
-      let mime = 'video/webm;codecs=vp9,opus';
-      if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')) {
-        mime = 'video/mp4;codecs=avc1';
-      } else if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
-        mime = 'video/webm;codecs=vp8,opus';
-      }
-
-      const recorder = new MediaRecorder(combinedStream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+      const mime = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus']
+        .find((type) => MediaRecorder.isTypeSupported(type));
+      recorder = new MediaRecorder(combinedStream, { ...(mime && { mimeType: mime }), videoBitsPerSecond: 6000000 });
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) chunks.push(e.data);
       };
 
-      const recordingDone = new Promise((resolve) => {
-        recorder.onstop = () => {
-          const blob = new Blob(chunks, { type: mime });
-          resolve(URL.createObjectURL(blob));
-        };
-      });
-
-      recorder.start(200);
-
+      stopped = new Promise((resolve) => recorder.addEventListener('stop', resolve, { once: true }));
+      stage = 'запись';
       let phase = 'part1';
-      mainVid.currentTime = 0;
-      await mainVid.play();
-
-      await new Promise((resolvePhase) => {
-        function renderLoop() {
+      const frameOrigin = performance.now();
+      const frameInterval = 1000 / 30;
+      let nextFrameAt = frameOrigin;
+      let nextPreviewAt = frameOrigin;
+      await new Promise((resolvePhase, rejectPhase) => {
+        function fail(error) {
+          phase = 'done';
+          rejectPhase(error);
+        }
+        onVisibility = () => {
+          if (!document.hidden) return;
+          interrupted = true;
+          fail(new Error('Вкладка скрылась во время записи. Ролик будет собран заново после возвращения.'));
+        };
+        document.addEventListener('visibilitychange', onVisibility);
+        recorder.onerror = (event) => fail(event.error || new Error('MediaRecorder сообщил об ошибке записи'));
+        const fileByElement = new Map([[mainVid, task.source], [insVid, state.insert], ...ovItems.map((overlay) => [overlay.el, state.overlays[overlay.ovIdx]])]);
+        for (const [element, file] of fileByElement) {
+          element.onerror = () => fail(describeMediaError(file, element, 'Ошибка чтения'));
+        }
+        function playMedia(element) {
+          return element.play().catch((error) => {
+            fail(new Error(`${describeMediaError(fileByElement.get(element), element, 'Не удалось воспроизвести').message} — ${error.name}: ${error.message}`));
+          });
+        }
+        async function renderLoop() {
           if (phase === 'done') return;
+          try {
+            await renderFrame();
+          } catch (error) {
+            fail(error);
+          }
+        }
+        async function renderFrame() {
 
           if (phase === 'part1') {
             ctx.drawImage(mainVid, 0, 0, W, H);
-            handleOverlays(ctx, mainVid.currentTime, ovItems, keyMode, tolerance);
+            handleOverlays(ctx, mainVid.currentTime, ovItems, keyMode, tolerance, playMedia);
 
             if (mainVid.currentTime >= task.insertAt || mainVid.ended) {
               mainVid.pause();
+              ovItems.forEach((overlay) => {
+                if (!overlay.isImg && overlay.active) overlay.el.pause();
+              });
               phase = 'insert';
-              log(`⏸ Пауза на ${task.insertAt}с — запускаю 5-сек вставку CTG VPN...`);
+              activePhase = 'вставка';
+              log(`Вставка «${state.insert.name}» началась на ${mainVid.currentTime.toFixed(2)} с исходника.`);
               insVid.currentTime = 0;
-              insVid.play();
+              playMedia(insVid);
             }
           } else if (phase === 'insert') {
             ctx.drawImage(insVid, 0, 0, W, H);
             if (insVid.ended) {
               phase = 'part2';
-              log(`▶ Вставка завершена — продолжаю основное видео...`);
-              mainVid.play();
+              activePhase = 'после вставки';
+              log('Вставка завершена.');
+              if (!mainVid.ended) {
+                playMedia(mainVid);
+                ovItems.forEach((overlay) => {
+                  if (!overlay.isImg && overlay.active && !overlay.el.ended) playMedia(overlay.el);
+                });
+              }
             }
           } else if (phase === 'part2') {
             ctx.drawImage(mainVid, 0, 0, W, H);
-            handleOverlays(ctx, mainVid.currentTime, ovItems, keyMode, tolerance);
+            handleOverlays(ctx, mainVid.currentTime, ovItems, keyMode, tolerance, playMedia);
 
             if (mainVid.ended) {
               phase = 'done';
               ovItems.forEach(o => { if (!o.isImg) o.el.pause(); });
-              recorder.stop();
-              audioCtx.close();
               resolvePhase();
               return;
             }
           }
-          requestAnimationFrame(renderLoop);
+          if (frameWriter) {
+            const frame = new VideoFrame(recordingCanvas, { timestamp: Math.round((performance.now() - frameOrigin) * 1000) });
+            try {
+              await frameWriter.write(frame);
+            } finally {
+              frame.close();
+            }
+          } else {
+            videoTrack.requestFrame?.();
+          }
+          const now = performance.now();
+          frames++;
+          if (previousFrameAt !== undefined) largestGap = Math.max(largestGap, now - previousFrameAt);
+          previousFrameAt = now;
+          if (phase === 'done') return;
+          if (now >= nextPreviewAt) {
+            canvasContext.drawImage(recordingCanvas, 0, 0);
+            nextPreviewAt = now + 1000 / 15;
+          }
+          nextFrameAt += frameInterval;
+          if (nextFrameAt < now - frameInterval) nextFrameAt = now;
+          frameTimer = setTimeout(renderLoop, Math.max(0, nextFrameAt - performance.now()));
         }
-        requestAnimationFrame(renderLoop);
+        if (document.hidden) {
+          onVisibility();
+          return;
+        }
+        recordingStart = performance.now();
+        recorder.start(200);
+        playMedia(mainVid).then(renderLoop);
       });
+      document.removeEventListener('visibilitychange', onVisibility);
+      stage = 'проверка записи';
+      const durationMs = performance.now() - recordingStart;
+      recorder.stop();
+      await stopped;
 
-      const finalUrl = await recordingDone;
-      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-      task.blobUrl = finalUrl;
-      task.ext = ext;
-      task.status = 'Готово!';
-
-      stEl.textContent = 'Готово!';
-      stEl.className = 'status done';
-      document.getElementById(`dl-${i}`).innerHTML = `<a href="${finalUrl}" download="CTG_Reel_${i + 1}.${ext}"><button class="small">Скачать (${ext.toUpperCase()})</button></a>`;
-      log(`✅ Видео #${i + 1} собрано и готово к скачиванию!`);
+      const recorded = new Blob(chunks, { type: recorder.mimeType });
+      if (!recorded.size) throw new Error('MediaRecorder вернул пустой файл');
+      const stats = {};
+      const mp4 = recorded.type.includes('mp4');
+      const blob = mp4 ? await patchMP4Duration(recorded, stats) : await patchWebMDuration(recorded, durationMs);
+      if (mp4 && stats.frames === undefined) throw new Error('Не удалось проверить видеодорожку и длительность MP4');
+      const seconds = stats.duration ?? durationMs / 1000;
+      const frameCount = stats.frames ?? frames;
+      const fps = frameCount / seconds;
+      if (frameCount < 2 || fps < 15 || largestGap >= 750) {
+        throw new Error(`Слишком мало кадров или пропуск в записи: ${frameCount} кадров за ${seconds.toFixed(2)} с, ${fps.toFixed(1)} кадр/с, максимальный интервал ${Math.round(largestGap)} мс`);
+      }
+      setTaskDownloadResult(i, blob);
+      log(`Видео №${i + 1} готово — ${task.ext.toUpperCase()}, ${seconds.toFixed(2)} с, ${fps.toFixed(1)} кадр/с, ${(blob.size / 1048576).toFixed(2)} МиБ.`);
 
     } catch (err) {
-      log(`❌ Ошибка на видео #${i + 1}: ${err.message}`);
-      stEl.textContent = 'Ошибка';
-      stEl.className = 'status err';
+      log(`Видео №${i + 1} «${task.source.name}» — ${stage}, ${activePhase}. ${err.name}: ${err.message}. Формат: ${recorder?.mimeType || 'ещё не выбран'}, передано кадров: ${frames}.`);
+      task.status = interrupted ? 'Ожидает возврата на вкладку' : 'Ошибка';
+      stEl.textContent = task.status;
+      stEl.className = interrupted ? 'status proc' : 'status err';
+      if (interrupted) i--;
+    } finally {
+      clearTimeout(frameTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.stop();
+        await stopped;
+      }
+      combinedStream?.getTracks().forEach((track) => track.stop());
+      if (frameWriter) await frameWriter.abort().catch(() => {});
+      mainSrcNode?.disconnect();
+      insSrcNode?.disconnect();
+      media.forEach(releaseMedia);
     }
   }
 
+  monitorGain = null;
+  void audioCtx.close();
+  updateMonitor();
   state.isRendering = false;
   updateButtons();
+  showResult();
+  if (previewMode !== 'result') showPreview('idle', 'Нет готовых видео');
   log('🎉 Все ролики из очереди обработаны!');
 });
 </script>

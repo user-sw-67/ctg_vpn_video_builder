@@ -19,11 +19,10 @@
     color: var(--text);
     margin: 0;
     padding: 20px 24px 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: 100vh;
-    overflow: hidden;
+    box-sizing: border-box;
+    min-height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
   .container {
     width: 100%;
@@ -31,8 +30,6 @@
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    flex: 1;
-    min-height: 0;
   }
   h1 {
     font-size: 22px;
@@ -159,15 +156,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    padding-right: 4px;
-  }
-  @media (max-width: 900px) {
-    body { height: auto; min-height: 100vh; overflow: auto; }
-    .container { min-height: 0; }
-    .file-list { overflow: visible; }
+    padding: 0 4px 12px 0;
   }
   .file-item {
     background: var(--card);
@@ -205,10 +194,31 @@
   .badge-fast { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
   .badge-slow { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
   .badge-ok   { background: rgba(16, 185, 129, 0.2); color: #34d399; }
-  audio {
-    height: 32px;
-    max-width: 220px;
+  .file-actions audio {
+    flex: 1 1 auto;
+    width: clamp(240px, 29vw, 360px);
+    max-width: 100%;
+    height: 42px;
+    padding: 5px;
+    border: 1px solid #34465f;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #172235, #0b1420);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 7px 18px rgba(0,0,0,.2);
+    accent-color: var(--accent);
+    color-scheme: dark;
   }
+  .file-actions audio:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .file-actions audio::-webkit-media-controls-panel {
+    border-radius: 9px;
+    background: linear-gradient(145deg, #18263a, #101a29);
+  }
+  .file-actions audio::-webkit-media-controls-current-time-display,
+  .file-actions audio::-webkit-media-controls-time-remaining-display { color: #e4edf7; text-shadow: none; }
+  .file-actions audio::-webkit-media-controls-timeline { accent-color: var(--accent); }
+  .file-actions audio::-webkit-media-controls-play-button,
+  .file-actions audio::-webkit-media-controls-mute-button { border-radius: 50%; }
+  .file-actions audio::-webkit-media-controls-play-button:hover,
+  .file-actions audio::-webkit-media-controls-mute-button:hover { background-color: rgba(0,229,195,.14); }
   .btn {
     background: var(--accent);
     color: #000;
@@ -229,12 +239,13 @@
     display: none;
   }
   .btn-all:hover { background: #059669; }
+  .btn-all:disabled { opacity: .55; cursor: wait; }
+  #bulkStatus { color: var(--muted); font-size: 12px; }
   .btn-ghost { background: transparent; color: var(--muted); border: 1px solid #334155; display: none; }
   .btn-ghost:hover { color: #fff; border-color: var(--accent); }
   .file-item { align-items: stretch; }
   .file-info { min-width: 220px; }
-  .file-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .file-actions audio { flex: 1 1 220px; }
+  .file-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; max-width: 100%; }
   .file-error { color: #f87171; }
   @media (max-width: 620px) {
     body { padding: 16px; }
@@ -267,8 +278,9 @@
         <option value="resample">Простой ресемплинг (меняет тон)</option>
       </select>
     </label>
-     <button class="btn btn-all" id="downloadAllBtn">Скачать все результаты</button>
-     <button class="btn btn-ghost" id="clearAllBtn" type="button">Очистить список</button>
+      <button class="btn btn-all" id="downloadAllBtn" type="button">Скачать все результаты одним ZIP</button>
+      <button class="btn btn-ghost" id="clearAllBtn" type="button">Очистить список</button>
+      <span id="bulkStatus" role="status" aria-live="polite"></span>
   </div>
 
   <div class="drop-zone" id="dropZone">
@@ -289,8 +301,10 @@ const targetDurInput = document.getElementById('targetDur');
 const modeSelect = document.getElementById('modeSelect');
 const downloadAllBtn = document.getElementById('downloadAllBtn');
 const clearAllBtn = document.getElementById('clearAllBtn');
+const bulkStatus = document.getElementById('bulkStatus');
 
 let processedDownloads = [];
+let isBuildingZip = false;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
@@ -300,11 +314,14 @@ function updateBulkActions() {
   const hasResults = processedDownloads.length > 0;
   downloadAllBtn.style.display = hasResults ? 'inline-block' : 'none';
   clearAllBtn.style.display = hasResults ? 'inline-block' : 'none';
+  downloadAllBtn.disabled = isBuildingZip;
+  clearAllBtn.disabled = isBuildingZip;
 }
 
 clearAllBtn.addEventListener('click', () => {
   processedDownloads.forEach((item) => URL.revokeObjectURL(item.url));
   processedDownloads = [];
+  bulkStatus.textContent = '';
   fileList.replaceChildren();
   updateBulkActions();
 });
@@ -324,15 +341,121 @@ fileInput.addEventListener('change', () => {
   if (fileInput.files.length) handleFiles(fileInput.files);
 });
 
-downloadAllBtn.addEventListener('click', () => {
-  processedDownloads.forEach((item, idx) => {
-    setTimeout(() => {
-      const a = document.createElement('a');
-      a.href = item.url;
-      a.download = item.name;
-      a.click();
-    }, idx * 250);
+const zipCrcTable = Uint32Array.from({ length: 256 }, (_, value) => {
+  let crc = value;
+  for (let bit = 0; bit < 8; bit++) crc = crc & 1 ? 0xEDB88320 ^ (crc >>> 1) : crc >>> 1;
+  return crc >>> 0;
+});
+const zipEncoder = new TextEncoder();
+const zip32Limit = 0xFFFFFFFF;
+
+async function crc32Blob(blob) {
+  let crc = 0xFFFFFFFF;
+  const reader = blob.stream().getReader();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      for (let i = 0; i < value.length; i++) crc = zipCrcTable[(crc ^ value[i]) & 255] ^ (crc >>> 8);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+async function buildAudioZip(files) {
+  if (files.length >= 0xFFFF) throw new Error('В ZIP32 помещается не более 65 534 файлов.');
+  const usedNames = new Set();
+  const entries = files.map(({ name, blob }) => {
+    const base = name.slice(0, -4).replace(/[/\\<>:"|?*\x00-\x1f]/g, '_');
+    let unique = `${base}.wav`;
+    for (let number = 2; usedNames.has(unique.normalize('NFC').toLowerCase()); number++) {
+      unique = `${base}_${number}.wav`;
+    }
+    usedNames.add(unique.normalize('NFC').toLowerCase());
+    return { name: zipEncoder.encode(unique), blob };
   });
+  let localSize = 0;
+  let centralSize = 0;
+  for (const { name, blob } of entries) {
+    if (name.length > 0xFFFF) throw new Error('Название файла слишком длинное для ZIP.');
+    localSize += 30 + name.length + blob.size;
+    centralSize += 46 + name.length;
+    if (localSize + centralSize + 22 >= zip32Limit) throw new Error('Общий размер архива превышает 4 ГиБ. Скачайте файлы по отдельности.');
+  }
+
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (let index = 0; index < entries.length; index++) {
+    if (isBuildingZip !== true) throw new Error('Создание архива прервано.');
+    const { name, blob } = entries[index];
+    bulkStatus.textContent = `Подготовка ZIP: ${index + 1} из ${entries.length}`;
+    const crc = await crc32Blob(blob);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true);
+    local.setUint16(12, 0x21, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, blob.size, true);
+    local.setUint32(22, blob.size, true);
+    local.setUint16(26, name.length, true);
+    parts.push(local.buffer, name, blob);
+
+    const header = new DataView(new ArrayBuffer(46));
+    header.setUint32(0, 0x02014b50, true);
+    header.setUint16(4, 20, true);
+    header.setUint16(6, 20, true);
+    header.setUint16(8, 0x0800, true);
+    header.setUint16(14, 0x21, true);
+    header.setUint32(16, crc, true);
+    header.setUint32(20, blob.size, true);
+    header.setUint32(24, blob.size, true);
+    header.setUint16(28, name.length, true);
+    header.setUint32(42, offset, true);
+    central.push(header.buffer, name);
+    offset += 30 + name.length + blob.size;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  const centralLength = central.reduce((total, part) => total + part.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralLength, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+
+downloadAllBtn.addEventListener('click', async () => {
+  if (isBuildingZip || !processedDownloads.length) return;
+  isBuildingZip = true;
+  downloadAllBtn.textContent = 'Создание ZIP…';
+  bulkStatus.textContent = 'Подготовка архива…';
+  updateBulkActions();
+  try {
+    const files = await Promise.all(processedDownloads.map(async (item) => ({
+      name: item.name,
+      blob: item.blob ?? await (await fetch(item.url)).blob()
+    })));
+    const zipBlob = await buildAudioZip(files);
+    const zipUrl = URL.createObjectURL(zipBlob);
+    const link = document.createElement('a');
+    link.href = zipUrl;
+    link.download = 'Подогнанные_аудиозаписи.zip';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(zipUrl), 60_000);
+    bulkStatus.textContent = `Архив готов: ${files.length} файлов.`;
+  } catch (error) {
+    bulkStatus.textContent = `Не удалось создать ZIP: ${error.message}`;
+  } finally {
+    isBuildingZip = false;
+    downloadAllBtn.textContent = 'Скачать все результаты одним ZIP';
+    updateBulkActions();
+  }
 });
 
 async function handleFiles(files) {
@@ -363,7 +486,7 @@ async function handleFiles(files) {
       const baseName = file.name.replace(/\.[^/.]+$/, "");
       const outName = `${baseName}_${targetDuration.toFixed(1)}s.wav`;
 
-      processedDownloads.push({ url, name: outName });
+      processedDownloads.push({ url, name: outName, blob: wavBlob });
       updateBulkActions();
 
       let badgeHtml = '';

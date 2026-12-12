@@ -921,13 +921,13 @@
 
     <!-- 1. BACKGROUND -->
     <div class="card">
-      <div class="card-title">1. Фон (5 вариантов)</div>
+      <div class="card-title">1. Фон</div>
       <div class="btn-grid">
         <button class="opt-btn active" data-bg="dark">🌌 Тёмный неон</button>
-        <button class="opt-btn alpha-btn" data-bg="transparent">✨ Прозрачный (Alpha)</button>
-        <button class="opt-btn" data-bg="green">🟩 Зелёный (хромакей)</button>
+        <button class="opt-btn alpha-btn" data-bg="transparent">✨ Прозрачный</button>
+        <button class="opt-btn" data-bg="green">🟩 Зелёный</button>
         <button class="opt-btn" data-bg="grid-dark">⬛ Клетка тёмная</button>
-        <button class="opt-btn" data-bg="grid-light" style="grid-column: span 2;">⬜ Клетка белая (PNG)</button>
+        <button class="opt-btn" data-bg="grid-light" style="grid-column: span 2;">⬜ Клетка белая</button>
       </div>
       <div class="alpha-hint" id="alphaHint">
         <b>Режим реального альфа-канала (RGBA):</b> фон полностью прозрачен. Видео кодируется вручную в <b>WebM VP9 с настоящим альфа-каналом</b> (работает в Chrome / Edge). Рендер идёт покадрово, не в реальном времени — это нормально, подождите до конца. Если ваш редактор не читает альфу из WebM — берите «PNG-последовательность (ZIP)».
@@ -938,7 +938,7 @@
     <div class="card">
       <div class="card-title">2. Тип вставки</div>
       <div class="btn-grid">
-        <button class="opt-btn active" data-type="banner">🛡 Баннер на весь экран</button>
+        <button class="opt-btn active" data-type="banner">🛡 Баннер</button>
         <button class="opt-btn" data-type="watermark">💧 Водяной знак</button>
         <button class="opt-btn" data-type="bottom">📢 Нижняя плашка</button>
         <button class="opt-btn" data-type="push">🔔 Push-уведомление</button>
@@ -947,7 +947,7 @@
 
     <!-- 3. STYLE & POSITION -->
     <div class="card">
-      <div class="card-title">3. Стиль / Шаблон вставки</div>
+      <div class="card-title">3. Стиль вставки</div>
       <div class="btn-grid" id="styleContainer"></div>
 
       <div id="watermarkPosBox" class="hidden" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-color);">
@@ -974,7 +974,7 @@
 
     <!-- 5. DURATION -->
     <div class="card">
-      <div class="card-title">5. Длительность видео (цикл анимации)</div>
+      <div class="card-title">5. Длительность видео</div>
       <div class="btn-grid-5">
         <button class="opt-btn" data-dur="3">3 сек</button>
         <button class="opt-btn" data-dur="5">5 сек</button>
@@ -991,7 +991,7 @@
 
     <!-- 6. TEXT INPUTS -->
     <div class="card">
-      <div class="card-title">6. Текст на вставке (в реальном времени)</div>
+      <div class="card-title">6. Текст на вставке</div>
       <div class="input-group">
         <div class="field">
           <label>Название VPN</label>
@@ -1090,7 +1090,7 @@
 
       <div class="player-body" id="exportBody">
         <button class="btn-download" id="downloadBtn">⬇ Скачать видео 7.0 сек (1080×1920)</button>
-        <button class="btn-secondary" id="pngZipBtn" style="width:100%;margin-top:0;">🧩 PNG-последовательность (ZIP, альфа)</button>
+        <button class="btn-secondary" id="pngZipBtn" hidden style="width:100%;margin-top:0;">🧩 PNG-последовательность (ZIP, альфа)</button>
 
         <div class="progress-wrap" id="progressWrap">
           <div class="progress-bar" id="progressBar"></div>
@@ -1129,24 +1129,24 @@ const THEMES = {
 
 const STYLES_BY_TYPE = {
   banner: [
-    { id: 'neon-shield', name: '🛡 Неон Щит + Глитч' },
-    { id: 'speedtest',   name: '⚡ Спидтест 980 Мбит/с' },
-    { id: 'unlocked',    name: '🔓 Доступ Разблокирован' },
-    { id: 'glass-card',  name: '💎 Стеклянная Карточка' }
+    { id: 'neon-shield', name: '🛡 Щит' },
+    { id: 'speedtest',   name: '⚡ Спидтест' },
+    { id: 'unlocked',    name: '🔓 Доступ' },
+    { id: 'glass-card',  name: '💎 Карточка' }
   ],
   watermark: [
-    { id: 'wm-capsule',  name: '💊 Неон Капсула' },
-    { id: 'wm-status',   name: '🟢 Статус Protected ●' },
-    { id: 'wm-stamp',    name: '💠 Кибер-Штамп' },
-    { id: 'wm-minimal',  name: '🛡 Минимал Щит' }
+    { id: 'wm-capsule',  name: '💊 Капсула' },
+    { id: 'wm-status',   name: '🟢 Статус' },
+    { id: 'wm-stamp',    name: '💠 Штамп' },
+    { id: 'wm-minimal',  name: '🛡 Щит' }
   ],
   bottom: [
-    { id: 'bot-bar',     name: '🚀 Неон-Бар + Кнопка' },
-    { id: 'bot-cyber',   name: '⚡ Кибер-Плашка' }
+    { id: 'bot-bar',     name: '🚀 Бар + Кнопка' },
+    { id: 'bot-cyber',   name: '⚡ Плашка' }
   ],
   push: [
-    { id: 'push-ios',    name: '📱 Системный Push' },
-    { id: 'push-neon',   name: '🔔 Неон-Уведомление' }
+    { id: 'push-ios',    name: '📱 Система' },
+    { id: 'push-neon',   name: '🔔 Стиль' }
   ]
 };
 
@@ -1660,6 +1660,7 @@ function updateDownloadLabel() {
   const audioMatches = hasMatchingAudioDuration();
   const downloadBtn = document.getElementById('downloadBtn');
   const metaFooter = document.getElementById('metaFooter');
+  document.getElementById('pngZipBtn').hidden = !isAlpha;
 
   const audioLoading = state.type === 'banner' && state.audioEnabled && state.audioLoading;
   const localLibraryBlocked = hasAudio && needsHttpForAudio();

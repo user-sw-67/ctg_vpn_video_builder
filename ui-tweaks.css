@@ -164,47 +164,54 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 /* Кастомные выпадающие меню с полностью оформленным списком. */
-.custom-select { position: relative; display: inline-flex; min-width: 180px; }
+.custom-select { position: relative; display: inline-flex; min-width: 0; }
 .custom-select > select { display: none !important; }
-.custom-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 36px; padding: 7px 10px 7px 12px; border: 1px solid #38516d; border-radius: 10px; color: #f3fbff; background: linear-gradient(145deg, #132238, #0b1422); text-align: left; cursor: pointer; }
+.custom-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; min-height: 36px; padding: 7px 10px 7px 12px; border: 1px solid #38516d; border-radius: 10px; color: #f3fbff; background: linear-gradient(145deg, #132238, #0b1422); text-align: left; cursor: pointer; }
+.custom-select-trigger > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .custom-select-trigger:hover { border-color: #68a7bb; background: #10243a; }
-.custom-select-caret { color: #72eff7; transition: transform .18s ease; }
+.custom-select-caret { flex: none; color: #72eff7; transition: transform .18s ease; }
 .custom-select.is-open .custom-select-caret { transform: rotate(180deg); }
-.custom-select-menu { display: none; position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; right: 0; padding: 5px; border: 1px solid #42627f; border-radius: 11px; background: #101d2e; box-shadow: 0 16px 35px rgba(0,0,0,.45); }
-.custom-select.is-open .custom-select-menu { display: grid; }
-.custom-select-option { width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; color: #eaf6ff; background: transparent; text-align: left; cursor: pointer; }
+.custom-select-menu { position: fixed; inset: auto; margin: 0; overflow: auto; padding: 5px; border: 1px solid #42627f; border-radius: 11px; background: #101d2e; box-shadow: 0 16px 35px rgba(0,0,0,.45); }
+.custom-select-option { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; color: #eaf6ff; background: transparent; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .custom-select-option:hover, .custom-select-option.is-selected { color: #07151b; background: #00d9d0; }
+.custom-select-option:focus-visible { outline-offset: -2px; }
 
 /* Декоративное управление числовым полем: отдельные кнопки минус и плюс. */
 .number-control {
-  position: relative;
   display: inline-flex;
   align-items: stretch;
-  min-height: 36px;
+  border: 1px solid #38516d;
+  border-radius: 10px;
+  background: #0c1726;
 }
+.number-control:focus-within { border-color: #00cfe0; }
 .number-control > input[type="number"] {
-  padding-right: 38px !important;
+  appearance: textfield;
+  width: 3.8rem;
+  min-width: 0;
+  padding: 0 3px !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .number-control > input[type="number"]::-webkit-inner-spin-button,
 .number-control > input[type="number"]::-webkit-outer-spin-button { display: none; }
-.number-control-button {
-  position: absolute;
-  right: 2px;
-  z-index: 1;
-  width: 23px;
-  height: 15px;
+.number-control > .number-control-button {
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
   padding: 0;
   border: 0;
-  border-left: 1px solid #365273;
-  border-radius: 0;
   color: #72eff7;
-  background: #132a43;
-  font: 700 14px/14px sans-serif;
+  background: #13283c;
+  font: 600 1rem/1 sans-serif;
   cursor: pointer;
 }
-.number-control-button:hover { color: #fff; background: #1d4565; }
-.number-control-minus { bottom: 2px; border-radius: 0 0 6px 0; }
-.number-control-plus { top: 2px; border-bottom: 1px solid #365273; border-radius: 0 6px 0 0; }
+.number-control > .number-control-button:hover:not(:disabled) { color: #fff; background: #1d4565; }
+.number-control > .number-control-minus { border-radius: 9px 0 0 9px; }
+.number-control > .number-control-plus { border-radius: 0 9px 9px 0; }
 
 /* Кнопки */
 button {

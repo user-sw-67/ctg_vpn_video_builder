@@ -247,6 +247,12 @@
   }
 
   function onMutations(mutations) {
+    if (mutations.some(({ addedNodes }) => Array.from(addedNodes).some((node) =>
+      node instanceof Element && (node.matches('select, input[type="number"]') || node.querySelector('select, input[type="number"]'))
+    ))) {
+      initNumberControls();
+      initCustomSelects();
+    }
     let relevant = false;
 
     for (const mutation of mutations) {
@@ -262,7 +268,33 @@
     scheduleScan();
   }
 
+  let activeSelect = null;
+
+  function positionSelect(menu, trigger) {
+    const anchor = trigger.getBoundingClientRect();
+    const viewportWidth = document.documentElement.clientWidth;
+    if (anchor.bottom <= 0 || anchor.top >= window.innerHeight) {
+      menu.hidePopover();
+      return;
+    }
+    const below = Math.max(0, window.innerHeight - anchor.bottom - 14);
+    const width = Math.min(Math.max(anchor.width, trigger.closest('.slot-pill') ? 300 : 0), viewportWidth - 16);
+    menu.style.width = `${width}px`;
+    menu.style.left = `${Math.max(8, Math.min(anchor.left, viewportWidth - width - 8))}px`;
+    menu.style.maxHeight = `${below}px`;
+    menu.style.top = `${anchor.bottom + 6}px`;
+  }
+
+  function repositionSelect(event) {
+    if (!activeSelect) return;
+    const { menu, trigger } = activeSelect;
+    if (menu.matches(':popover-open') && !(event.target instanceof Node && menu.contains(event.target))) {
+      positionSelect(menu, trigger);
+    }
+  }
+
   function initCustomSelects() {
+    if (typeof HTMLElement.prototype.showPopover !== 'function') return;
     document.querySelectorAll('select:not(.audio-select-native):not([data-custom-select])').forEach((select) => {
       select.dataset.customSelect = 'true';
       const wrapper = document.createElement('span');
@@ -273,7 +305,6 @@
       const trigger = document.createElement('button');
       trigger.type = 'button';
       trigger.className = 'custom-select-trigger';
-      trigger.setAttribute('aria-haspopup', 'listbox');
       trigger.setAttribute('aria-expanded', 'false');
       const label = document.createElement('span');
       const caret = document.createElement('span');
@@ -282,7 +313,11 @@
       trigger.append(label, caret);
       const menu = document.createElement('span');
       menu.className = 'custom-select-menu';
-      menu.setAttribute('role', 'listbox');
+      menu.setAttribute('popover', 'auto');
+      trigger.popoverTargetElement = menu;
+      menu.setAttribute('role', 'group');
+      const fieldName = select.getAttribute('aria-label') || select.title;
+      if (fieldName) menu.setAttribute('aria-label', fieldName);
       select.hidden = true;
       Array.from(select.options).forEach((option, index) => {
         const item = document.createElement('button');
@@ -290,12 +325,11 @@
         item.className = 'custom-select-option';
         item.textContent = option.textContent;
         item.dataset.value = option.value;
-        item.setAttribute('role', 'option');
         item.addEventListener('click', () => {
+          close();
+          trigger.focus();
           select.selectedIndex = index;
           select.dispatchEvent(new Event('change', { bubbles: true }));
-          close();
-          update();
         });
         menu.appendChild(item);
       });
@@ -303,14 +337,38 @@
       const update = () => {
         const option = select.options[select.selectedIndex];
         label.textContent = option ? option.textContent : '';
-        menu.querySelectorAll('.custom-select-option').forEach((item, index) => item.classList.toggle('is-selected', index === select.selectedIndex));
+        trigger.title = label.textContent;
+        if (fieldName) trigger.setAttribute('aria-label', `${fieldName}: ${label.textContent}`);
+        menu.querySelectorAll('.custom-select-option').forEach((item, index) => {
+          item.classList.toggle('is-selected', index === select.selectedIndex);
+          item.setAttribute('aria-pressed', String(index === select.selectedIndex));
+        });
       };
-      const close = () => { wrapper.classList.remove('is-open'); trigger.setAttribute('aria-expanded', 'false'); };
-      trigger.addEventListener('click', () => {
-        const open = !wrapper.classList.contains('is-open');
-        document.querySelectorAll('.custom-select.is-open').forEach((item) => item.classList.remove('is-open'));
+      const close = () => { if (menu.matches(':popover-open')) menu.hidePopover(); };
+      trigger.disabled = select.disabled;
+      new MutationObserver(() => {
+        trigger.disabled = select.disabled;
+        if (select.disabled) close();
+      }).observe(select, { attributes: true, attributeFilter: ['disabled'] });
+      menu.addEventListener('toggle', () => {
+        const open = menu.matches(':popover-open');
         wrapper.classList.toggle('is-open', open);
         trigger.setAttribute('aria-expanded', String(open));
+        if (!open && activeSelect?.menu === menu) activeSelect = null;
+      });
+      trigger.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (menu.matches(':popover-open')) {
+          close();
+          return;
+        }
+        if (window.innerHeight - trigger.getBoundingClientRect().bottom < 100) {
+          trigger.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+        menu.showPopover();
+        positionSelect(menu, trigger);
+        activeSelect = { menu, trigger };
+        menu.querySelector('.is-selected')?.focus({ preventScroll: true });
       });
       select.addEventListener('change', update);
       update();
@@ -337,7 +395,11 @@
       increment.setAttribute('aria-label', 'Увеличить значение');
       increment.textContent = '+';
 
-      wrapper.append(decrement, increment);
+      wrapper.prepend(decrement);
+      wrapper.append(increment);
+      const updateDisabled = () => { decrement.disabled = increment.disabled = input.disabled; };
+      new MutationObserver(updateDisabled).observe(input, { attributes: true, attributeFilter: ['disabled'] });
+      updateDisabled();
       const change = (direction) => {
         const step = Number(input.step) > 0 ? Number(input.step) : 1;
         const value = Number(input.value || 0) + direction * step;
@@ -357,6 +419,8 @@
 
     initNumberControls();
     initCustomSelects();
+    window.addEventListener('scroll', repositionSelect, { capture: true, passive: true });
+    window.addEventListener('resize', repositionSelect);
     initRoot();
     scan();
 
