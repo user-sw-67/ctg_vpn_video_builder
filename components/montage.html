@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CTG VPN — Автомонтаж Reels v5</title>
+<title>CTG VPN — Автомонтаж Reels</title>
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <style>
   :root {
@@ -250,8 +250,8 @@
 <body>
 
 <div class="container">
-  <h1>CTG VPN Reels Auto-Builder <span class="badge">v5 • Alpha Unmultiply (0% зеленого при fade-out)</span></h1>
-  <p class="sub">Загрузи исходники, 5-секундную вставку (константа 1 шт.) и плашки на зеленом фоне. В v5 исправлено смешивание полупрозрачного затухания с хромакеем (Unmultiply) — в конце анимации плашка растворяется в прозрачность, а не в зеленый квадрат.</p>
+  <h1>CTG VPN Reels Auto-Builder <span class="badge">Добавление баннеров в видео</span></h1>
+  <p class="sub">Загрузи исходники, вставку(главный баннер со звуком) и плашки(небольшие баннеры).</p>
 
   <div class="grid-3">
     <div class="card">
@@ -262,14 +262,14 @@
     </div>
 
     <div class="card">
-      <h3>2. Готовая вставка (5 сек, 1 шт.)</h3>
+      <h3>2. Вставка</h3>
       <button type="button" class="dropzone" data-input="inp-insert">Добавить или перетащить варианты вставки</button>
       <input type="file" id="inp-insert" accept="video/*" multiple>
       <div class="file-list" id="list-insert">Файл не выбран</div>
     </div>
 
     <div class="card">
-      <h3>3. Плашки (водяной знак, низ, пуш)</h3>
+      <h3>3. Плашки</h3>
       <button type="button" class="dropzone" data-input="inp-overlays">Добавить или перетащить видео и изображения</button>
       <input type="file" id="inp-overlays" accept="video/*,image/*" multiple>
       <div class="file-list" id="list-overlays">Файлы не выбраны</div>
@@ -280,10 +280,10 @@
     <div class="opt-group">
       <span>Фон плашек</span>
       <select id="key-mode" aria-label="Режим удаления фона">
-        <option value="green" selected>Зеленый хромакей (Unmultiply + защита бирюзового)</option>
+        <option value="green">Зеленый хромакей</option>
         <option value="checker">Шахматный / светлый фон</option>
-        <option value="black">Черный фон (Screen)</option>
-        <option value="none">Без вырезания (прозрачный WebM/PNG)</option>
+        <option value="black">Черный фон</option>
+        <option value="none" selected>Прозрачный</option>
       </select>
     </div>
 
@@ -310,7 +310,7 @@
     </div>
 
     <div class="opt-group">
-      <span>Вставка, сек</span>
+      <span>Диапазон для основной вставки</span>
       <input type="number" id="min-ins" value="15" min="5" max="40" aria-label="Минимальная секунда вставки"> <b>—</b>
       <input type="number" id="max-ins" value="25" min="10" max="50" aria-label="Максимальная секунда вставки">
     </div>
